@@ -2,7 +2,12 @@ import copy
 
 import pytest
 
-from linkml_checklist_validator.checks import conformance_errors, coverage_errors, validation_errors
+from linkml_checklist_validator.checks import (
+    conformance_errors,
+    coverage_errors,
+    unfilled_errors,
+    validation_errors,
+)
 
 KEY = "GO:0005515|IPI|PMID:32296183"
 
@@ -107,3 +112,18 @@ def test_list_instead_of_mapping(rs, passing, artifact):
     assert coverage_errors(rs, rubric, artifact) == [
         "not keyed: annotation_reviews must be a mapping from key to entry"
     ]
+
+
+def test_passing_rubric_has_nothing_unfilled(rs, passing):
+    assert unfilled_errors(rs, passing) == []
+
+
+def test_problems_carry_keys(rs, failing, artifact):
+    errors = coverage_errors(rs, failing, artifact)
+    assert [e.keys for e in errors] == [
+        ("publications_checked",),
+        ("annotation_reviews",),
+        ("annotation_reviews", "GO:0051018|IEA|GO_REF:0000120"),
+    ]
+    invalid = validation_errors(rs, failing)
+    assert ("curated_lines_weighed", "evidence", "0") in [e.keys for e in invalid]

@@ -124,7 +124,9 @@ To run the coverage check inside plain `linkml validate`, add
 `linkml_checklist_validator.plugins.ChecklistCoveragePlugin` to the validate
 config's `plugins` (see `examples/ai-gene-review/linkml-validate-config.yaml`).
 
-`lcv validate-schema` should print `OK (conformance: 0)`. Coverage and validation
-errors are expected because nothing is filled yet. Then fill a rubric by hand for
+`lcv validate-schema` should print `OK (conformance: 0)`. On the fresh stub,
+`lcv check` lists every item as `unfilled:`. That is expected, and it is a quick
+way to read the rubric as an agent will see it. Then fill a rubric by hand for
 one good artifact and one bad one, keep both as test fixtures, and check that the
-bad one fails for the reasons you intended.
+bad one fails for the reasons you intended. To adopt the rubric in a
+repository's PRs and CI, see the setup-github-repo skill.

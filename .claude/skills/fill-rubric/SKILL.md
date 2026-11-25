@@ -18,7 +18,13 @@ than a `pass` you cannot back up.
    lcv skeleton path/to/rubric_schema.yaml path/to/artifact.yaml -o rubric.yaml
    ```
 
-   The comment above each item is its requirement, with its severity and kind.
+   The comment above each item is its requirement, with its severity and kind,
+   followed by an `INSTRUCTIONS: FILL IN AN OBJECT LIKE {...}` line showing the
+   shape of a filled answer. Replace every `FILL_IN` and every reason starting
+   `INSTRUCTIONS:`. For a list with nothing in it (no evidence, nothing left
+   unexamined), write `[]`. These placeholders are deliberately invalid, and
+   `lcv check` reports any you miss as `unfilled: <item path>`. You can delete
+   the instruction comments once you have filled the items.
    If the rubric's unit is several files (`lcv:unit: files`), pass every file the
    change touches. Items the rubric filters out (for example IEA annotations a
    review simply accepts) get no entry. Do not add entries for them.
