@@ -1,0 +1,107 @@
+# A filled gene review rubric for AKAIN1-ai-review.yaml that passes `arr check`.
+status: completed
+review_file: examples/ai-gene-review/AKAIN1-ai-review.yaml
+reviewer: claude-opus-5-5
+timestamp: '2026-11-25T14:00:00Z'
+review_file_validates:
+  verdict: pass
+  reason: The trimmed review file validates against the ai-gene-review GeneReview schema.
+  evidence:
+    - command: >-
+        linkml validate --schema src/ai_gene_review/schema/gene_review.yaml
+        --target-class GeneReview AKAIN1-ai-review.yaml
+      output_digest: No issues found
+goa_empty_explained:
+  verdict: not_applicable
+  reason: The review has four existing_annotations, so there is no empty GOA file to explain.
+curated_lines_weighed:
+  verdict: pass
+  reason: >-
+    The MODIFY of GO:0051018 cites the UniProt SUBUNIT line naming PRKAR2A and PRKAR2B, and the
+    ACCEPT of GO:0008104 explicitly defers to the MGI curator's reading of PMID:25653177.
+  evidence:
+    - reference_id: file:genes/human/AKAIN1/AKAIN1-uniprot.txt
+      excerpt: specifically with RII-regulatory subunits of PKA (PRKAR2A and PRKAR2B)
+    - reference_id: file:examples/ai-gene-review/AKAIN1-ai-review.yaml
+      excerpt: >-
+        the MGI curator reading the same paper for the mouse ortholog kept this very term
+publications_checked:
+  reason: >-
+    Each of the four references was opened and its quotes compared with the supporting_text
+    that cites it.
+  examined:
+    - GO_REF:0000107
+    - PMID:25653177
+    - PMID:32296183
+    - file:genes/human/AKAIN1/AKAIN1-uniprot.txt
+  not_examined: []
+literature_depth:
+  answer: mixed
+  reason: >-
+    The reference review notes PMID:25653177 is abstract-only in the cache, while PMID:32296183
+    was available as full text.
+annotation_reviews:
+  GO:0005515|IPI|PMID:32296183:
+    action_has_supporting_text:
+      verdict: pass
+      reason: The REMOVE cites PMID:32296183 with a quote from its abstract.
+      evidence:
+        - reference_id: PMID:32296183
+          excerpt: Here we present a human 'all-by-all'
+    supporting_text_not_title:
+      verdict: pass
+      reason: >-
+        The quote is from the abstract; the title is "A reference map of the human binary protein
+        interactome."
+    action_matches_reason:
+      verdict: pass
+      reason: The reason argues the term is uninformative under the GO:0005515 policy, matching REMOVE.
+  GO:0005829|IEA|GO_REF:0000107:
+    action_has_supporting_text:
+      verdict: pass
+      reason: The ACCEPT cites the mouse IDA source paper with a verbatim quote.
+      evidence:
+        - reference_id: PMID:25653177
+          excerpt: >-
+            incorporate the FLAG tag into the C-terminus of the endogenous C18orf42 protein in
+            the mouse neural cell line Neuro2a.
+    supporting_text_not_title:
+      verdict: pass
+      reason: >-
+        The quote is a methods sentence; the title is "Hypothetical gene C18orf42 encodes a novel
+        protein kinase A-binding protein."
+    action_matches_reason:
+      verdict: pass
+      reason: The reason calls the orthology transfer well grounded, matching ACCEPT.
+  GO:0008104|IDA|PMID:25653177:
+    action_has_supporting_text:
+      verdict: pass
+      reason: Two quotes from PMID:25653177 back the ACCEPT.
+      evidence:
+        - reference_id: PMID:25653177
+          excerpt: that of C18orf42 could block the AKAP-mediated subcellular localization of PKA.
+    supporting_text_not_title:
+      verdict: pass
+      reason: Both quotes are abstract sentences, not the title.
+    action_matches_reason:
+      verdict: pass
+      reason: >-
+        The reason considers MODIFY and explains why it was not made, so ACCEPT is consistent
+        with it.
+  GO:0051018|IDA|PMID:25653177:
+    action_has_supporting_text:
+      verdict: pass
+      reason: The MODIFY cites the paper and the UniProt record for regulatory-subunit binding.
+      evidence:
+        - reference_id: PMID:25653177
+          excerpt: >-
+            Immunoprecipitation and pull-down assays showed that C18orf42 binds specifically to
+            the type II regulatory subunits of PKA.
+    supporting_text_not_title:
+      verdict: pass
+      reason: The quotes are a results sentence and a UniProt comment line.
+    action_matches_reason:
+      verdict: pass
+      reason: >-
+        The reason says GO:0051018 is true but less specific than the evidence, which is what a
+        MODIFY to GO:0034237 expresses.

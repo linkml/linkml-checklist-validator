@@ -1,0 +1,299 @@
+id: https://w3id.org/ai4curation/arr/examples/gene-review-rubric
+name: gene_review_rubric
+title: Gene review rubric
+description: >-
+  Rubric an agent fills in before submitting an ai-gene-review YAML file.
+  Items are drawn from recurring failures seen when reviewing gene reviews.
+  Self-contained: it follows the ARR shapes via `implements:` and does not import ARR.
+license: MIT
+prefixes:
+  linkml: https://w3id.org/linkml/
+  arr: https://w3id.org/ai4curation/arr/
+  grr: https://w3id.org/ai4curation/arr/examples/gene-review-rubric/
+default_prefix: grr
+default_range: string
+imports:
+  - linkml:types
+
+classes:
+
+  GeneReviewRubric:
+    tree_root: true
+    implements:
+      - arr:Rubric
+    description: The filled rubric for one gene review file.
+    rules:
+      - description: A completed rubric records who filled it and when.
+        preconditions:
+          slot_conditions:
+            status:
+              equals_string: completed
+        postconditions:
+          slot_conditions:
+            reviewer:
+              required: true
+            timestamp:
+              required: true
+    attributes:
+      status:
+        range: RubricStatus
+        required: true
+      review_file:
+        implements:
+          - arr:subject
+        description: Path of the gene review YAML file being checked.
+        required: true
+      reviewer:
+        implements:
+          - arr:filled_by
+        description: Agent or person who filled the rubric.
+      timestamp:
+        range: datetime
+      review_file_validates:
+        range: SourcedCheck
+        inlined: true
+        required: true
+        annotations:
+          arr:question: The review file passes the project's schema and term validation.
+          arr:rationale: Invalid files are rejected downstream; a passing run is the cheapest receipt.
+          arr:severity: critical
+          arr:check_kind: deterministic
+          arr:definition: https://github.com/monarch-initiative/ai-gene-review/blob/main/CLAUDE.md
+      goa_empty_explained:
+        range: Check
+        inlined: true
+        required: true
+        annotations:
+          arr:question: >-
+            If the GOA file has no annotations, the review says why (new or unreviewed
+            entry, obsolete accession, wrong taxon) instead of leaving the gap unexplained.
+          arr:rationale: An empty existing_annotations list is ambiguous between "nothing to review" and "fetch failed".
+          arr:severity: major
+          arr:check_kind: judgment
+      curated_lines_weighed:
+        range: SourcedCheck
+        inlined: true
+        required: true
+        annotations:
+          arr:question: >-
+            Curated UniProt lines (FUNCTION, SUBUNIT, SUBCELLULAR LOCATION) and curated
+            (non-IEA) GOA rows were read and weighed against the actions taken.
+          arr:rationale: Reviews have removed curator-supported annotations without engaging with the curated record.
+          arr:severity: major
+          arr:check_kind: judgment
+      publications_checked:
+        range: PublicationCoverage
+        inlined: true
+        required: true
+        annotations:
+          arr:question: Every reference cited in the review was examined, or its omission is explained.
+          arr:rationale: '"I checked the publications" is not checkable; a list against the references section is.'
+          arr:severity: major
+          arr:check_kind: judgment
+          arr:coverage_over: references[*].id
+      literature_depth:
+        range: LiteratureDepthCheck
+        inlined: true
+        required: true
+        annotations:
+          arr:question: The depth at which the cited literature was read.
+          arr:rationale: Abstract-only reviews should be weighted differently from full-text ones.
+          arr:severity: minor
+          arr:check_kind: judgment
+      annotation_reviews:
+        range: AnnotationReview
+        multivalued: true
+        inlined: true
+        inlined_as_list: false
+        description: One entry per existing annotation in the review file.
+        annotations:
+          arr:parametrize_over: existing_annotations[*]
+          arr:parametrize_key: "{term.id}|{evidence_type}|{original_reference_id}"
+
+  AnnotationReview:
+    description: Checks on the review of one existing annotation.
+    attributes:
+      key:
+        identifier: true
+        description: '"{term.id}|{evidence_type}|{original_reference_id}" of the annotation.'
+      action_has_supporting_text:
+        range: SourcedCheck
+        inlined: true
+        required: true
+        annotations:
+          arr:question: >-
+            The ACCEPT, MODIFY or REMOVE action is backed by at least one supported_by
+            entry whose supporting_text is a verbatim quote from the cited reference.
+          arr:rationale: Unbacked actions cannot be audited.
+          arr:severity: critical
+          arr:check_kind: deterministic
+      supporting_text_not_title:
+        range: Check
+        inlined: true
+        required: true
+        annotations:
+          arr:question: No supporting_text for this annotation is merely the title of the cited paper.
+          arr:rationale: A title proves the paper exists, not that it supports the claim.
+          arr:severity: major
+          arr:check_kind: deterministic
+      action_matches_reason:
+        range: Check
+        inlined: true
+        required: true
+        annotations:
+          arr:question: >-
+            The action does not contradict its own reason (e.g. a reason arguing the
+            annotation is wrong paired with ACCEPT).
+          arr:rationale: Contradictory action/reason pairs are a recurring editing error.
+          arr:severity: critical
+          arr:check_kind: judgment
+
+  # Check classes are kept as leaves (no is_a between them): a range class
+  # with subclasses becomes a JSON Schema anyOf, and validation errors
+  # degrade to "not valid under any of the given schemas". Shared slots
+  # are declared once under `slots:` instead.
+  Check:
+    implements:
+      - arr:BooleanCheck
+    description: A pass/fail/not_applicable requirement with a reason.
+    slots:
+      - verdict
+      - reason
+      - remediation
+    rules:
+      - description: A failed check states its remediation.
+        preconditions:
+          slot_conditions:
+            verdict:
+              equals_string: fail
+        postconditions:
+          slot_conditions:
+            remediation:
+              required: true
+
+  SourcedCheck:
+    implements:
+      - arr:EvidencedCheck
+    description: A Check backed by receipts (verbatim quotes, file lines, commands).
+    slots:
+      - verdict
+      - reason
+      - remediation
+      - evidence
+    rules:
+      - description: A failed check states its remediation.
+        preconditions:
+          slot_conditions:
+            verdict:
+              equals_string: fail
+        postconditions:
+          slot_conditions:
+            remediation:
+              required: true
+
+  PublicationCoverage:
+    implements:
+      - arr:CoverageCheck
+    slots:
+      - reason
+    attributes:
+      examined:
+        multivalued: true
+      not_examined:
+        range: NotExamined
+        multivalued: true
+        inlined_as_list: true
+
+  LiteratureDepthCheck:
+    implements:
+      - arr:ChoiceCheck
+    attributes:
+      answer:
+        range: LiteratureDepth
+        required: true
+    slots:
+      - reason
+
+  NotExamined:
+    implements:
+      - arr:NotExamined
+    attributes:
+      item:
+        required: true
+    slots:
+      - reason
+
+  Evidence:
+    implements:
+      - arr:Evidence
+    description: A receipt; see the ARR Evidence class for the allowed pairings.
+    attributes:
+      reference_id: {}
+      excerpt: {}
+      file_path: {}
+      line:
+        range: integer
+      command: {}
+      output_digest: {}
+      entity_id: {}
+      entity_label: {}
+    any_of:
+      - slot_conditions:
+          reference_id:
+            required: true
+      - slot_conditions:
+          file_path:
+            required: true
+      - slot_conditions:
+          command:
+            required: true
+      - slot_conditions:
+          entity_id:
+            required: true
+    rules:
+      - preconditions:
+          slot_conditions:
+            reference_id:
+              value_presence: PRESENT
+        postconditions:
+          slot_conditions:
+            excerpt:
+              required: true
+      - preconditions:
+          slot_conditions:
+            command:
+              value_presence: PRESENT
+        postconditions:
+          slot_conditions:
+            output_digest:
+              required: true
+
+slots:
+  verdict:
+    range: Verdict
+    required: true
+  reason:
+    required: true
+    description: Why the answer is what it is, specific to this artifact.
+  remediation:
+    description: What will be done about a failed check.
+  evidence:
+    range: Evidence
+    multivalued: true
+    inlined_as_list: true
+
+enums:
+  Verdict:
+    permissible_values:
+      pass: {}
+      fail: {}
+      not_applicable: {}
+  RubricStatus:
+    permissible_values:
+      in_progress: {}
+      completed: {}
+  LiteratureDepth:
+    permissible_values:
+      abstract_only: {}
+      mixed: {}
+      full_text: {}
