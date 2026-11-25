@@ -18,7 +18,7 @@ def test_skeleton_to_file(schema_path, artifact_path, tmp_path):
     result = runner.invoke(app, ["skeleton", str(schema_path), str(artifact_path), "-o", str(out)])
     assert result.exit_code == 0, result.output
     data = yaml.safe_load(out.read_text())
-    assert len(data["annotation_reviews"]) == 4
+    assert len(data["annotation_reviews"]) == 3  # the IEA ACCEPT is filtered out
 
 
 def test_skeleton_to_stdout(schema_path, artifact_path):
@@ -63,3 +63,24 @@ def test_check_skeleton_fails(schema_path, artifact_path, tmp_path):
 def test_missing_file(schema_path, artifact_path):
     result = runner.invoke(app, ["check", str(schema_path), "nope.yaml", str(artifact_path)])
     assert result.exit_code == 2
+
+
+def test_validate_schema_ok(schema_path):
+    result = runner.invoke(app, ["validate-schema", str(schema_path)])
+    assert result.exit_code == 0, result.output
+    assert result.output.strip() == "OK (conformance: 0)"
+
+
+def test_validate_schema_fails(schema_path, tmp_path):
+    schema = yaml.safe_load(schema_path.read_text())
+    del schema["classes"]["GeneReviewRubric"]["attributes"]["goa_empty_explained"]["annotations"][
+        "lcv:question"
+    ]
+    broken = tmp_path / "rubric.yaml"
+    broken.write_text(yaml.safe_dump(schema, sort_keys=False))
+    result = runner.invoke(app, ["validate-schema", str(broken)])
+    assert result.exit_code == 1
+    assert result.output.splitlines() == [
+        "no lcv:question on check slot GeneReviewRubric.goa_empty_explained",
+        "FAIL (conformance: 1)",
+    ]

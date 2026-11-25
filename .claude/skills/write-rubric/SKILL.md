@@ -86,12 +86,36 @@ annotation_reviews:
 ```
 
 Paths are dot-separated field names, with `[]` fanning out over a list (the
-jq-style notation linkml-data-qc uses). Choose a
-key that is unique per item. `lcv check` reports duplicate keys.
+jq-style notation linkml-data-qc uses). Choose a key that is unique per item.
+`lcv check` reports duplicate keys.
+
+### Scope and filters
+
+A filled rubric covers **one unit of work**: the artifact a PR changes, not the
+corpus. Corpus-wide completeness belongs in linkml-data-qc. Even within one
+artifact, require per-item entries only where an agent made a judgment, by
+adding a jq-style filter:
+
+```yaml
+lcv:parametrize_over: >-
+  existing_annotations[] | select(.review.action != "ACCEPT" or .evidence_type != "IEA")
+```
+
+Filters compare `.field.path` with `==` or `!=` against a quoted string, a
+number, `true`, `false` or `null`, and combine comparisons with `and` / `or`.
+A missing field is `null`.
+
+### Several files in one unit
+
+If one change touches several files, set `lcv:unit: files` on the rubric class.
+Then parametrize over `files[]` with key `{path}`, and nest per-item blocks in
+the file entry, with paths relative to the file: `content.existing_annotations[]`.
+See "Scope" in `docs/design.md` and `tests/data/multi_file_rubric.yaml`.
 
 ## Try it
 
 ```bash
+lcv validate-schema my_rubric.yaml     # the schema alone, against the LCV metamodel
 lcv skeleton my_rubric.yaml some_artifact.yaml -o /tmp/skeleton.yaml
 lcv check my_rubric.yaml /tmp/skeleton.yaml some_artifact.yaml
 ```
@@ -100,7 +124,7 @@ To run the coverage check inside plain `linkml validate`, add
 `linkml_checklist_validator.plugins.ChecklistCoveragePlugin` to the validate
 config's `plugins` (see `examples/ai-gene-review/linkml-validate-config.yaml`).
 
-On a fresh skeleton the conformance count should be 0. Coverage and validation
+`lcv validate-schema` should print `OK (conformance: 0)`. Coverage and validation
 errors are expected because nothing is filled yet. Then fill a rubric by hand for
 one good artifact and one bad one, keep both as test fixtures, and check that the
 bad one fails for the reasons you intended.

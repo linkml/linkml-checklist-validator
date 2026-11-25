@@ -16,12 +16,24 @@ from typing import Any
 
 from linkml.validator import validate
 
-from linkml_checklist_validator.paths import artifact_keys, select
-from linkml_checklist_validator.rubric import ANNOTATION_TAGS, LCV_NS, RubricSchema, annotations
+from linkml_checklist_validator.paths import keyed_items, path_problem, select, template_problems
+from linkml_checklist_validator.rubric import (
+    ANNOTATION_TAGS,
+    CLASS_ANNOTATION_TAGS,
+    LCV_NS,
+    UNITS,
+    RubricSchema,
+    annotations,
+)
 
 
 def coverage_errors(rs: RubricSchema, filled: Any, artifact: Any) -> list[str]:
     """Compare the keys an artifact calls for with those a filled rubric has.
+
+    ``artifact`` is the unit under review as :meth:`RubricSchema.unit_context`
+    builds it. Paths on slots of a parametrized entry are evaluated relative to
+    the item that entry is about, so a block over ``files[]`` can hold a nested
+    block over each file's ``content.existing_annotations[]``.
 
     >>> from linkml_checklist_validator.rubric import EXAMPLE_SCHEMA
     >>> rs = RubricSchema(EXAMPLE_SCHEMA)
@@ -39,7 +51,7 @@ def coverage_errors(rs: RubricSchema, filled: Any, artifact: Any) -> list[str]:
     return _coverage(rs, rs.rubric_class(), filled, artifact, prefix="")
 
 
-def _coverage(rs: RubricSchema, cls: str, data: Any, artifact: Any, prefix: str) -> list[str]:
+def _coverage(rs: RubricSchema, cls: str, data: Any, context: Any, prefix: str) -> list[str]:
     errors = []
     data = data if isinstance(data, dict) else {}
     for slot in rs.slots(cls):
@@ -48,7 +60,9 @@ def _coverage(rs: RubricSchema, cls: str, data: Any, artifact: Any, prefix: str)
         kind = rs.kind(cls, slot.name)
         ann = annotations(slot)
         if kind == "parametrized":
-            expected = artifact_keys(artifact, ann["parametrize_over"], ann["parametrize_key"])
+            pairs = keyed_items(context, ann["parametrize_over"], ann["parametrize_key"])
+            items = dict(pairs)
+            expected = [k for k, _ in pairs]
             for key, n in Counter(expected).items():
                 if n > 1:
                     errors.append(f"duplicate: {key} [{where}] appears {n} times in the artifact")
@@ -61,16 +75,17 @@ def _coverage(rs: RubricSchema, cls: str, data: Any, artifact: Any, prefix: str)
             ]
             errors += [f"unexpected: {k} [{where}]" for k in filled if k not in expected]
             for key, entry in filled.items():
-                errors += _coverage(rs, slot.range, entry, artifact, f"{where}[{key}].")
+                if key in items:
+                    errors += _coverage(rs, slot.range, entry, items[key], f"{where}[{key}].")
         elif kind == "check" and "coverage_over" in ann:
             covered = _covered(rs, slot.range, value)
             errors += [
                 f"missing: {v} [{where}]"
-                for v in dict.fromkeys(select(artifact, ann["coverage_over"]))
+                for v in dict.fromkeys(select(context, ann["coverage_over"]))
                 if str(v) not in covered
             ]
         elif kind == "group":
-            errors += _coverage(rs, slot.range, value, artifact, f"{where}.")
+            errors += _coverage(rs, slot.range, value, context, f"{where}.")
     return errors
 
 
@@ -114,6 +129,7 @@ def conformance_errors(rs: RubricSchema) -> list[str]:
             if name is not None and name not in rs.lcv.all_classes():
                 errors.append(f"unknown LCV class: {target} (implemented by {cls.name})")
         errors += _shape_errors(rs, cls.name)
+        errors += _class_annotation_errors(rs, cls.name)
         own = list(cls.slots) + list(cls.attributes)
         for slot_name in own:
             errors += _slot_errors(rs, cls.name, slot_name)
@@ -141,6 +157,20 @@ def _shape_errors(rs: RubricSchema, cls: str) -> list[str]:
     return errors
 
 
+def _class_annotation_errors(rs: RubricSchema, cls: str) -> list[str]:
+    ann = annotations(rs.sv.get_class(cls))
+    errors = [
+        f"unknown annotation: lcv:{tag} on class {cls}"
+        for tag in sorted(set(ann) - CLASS_ANNOTATION_TAGS)
+    ]
+    if "unit" in ann:
+        if ann["unit"] not in UNITS:
+            errors.append(f"lcv:unit on {cls} must be one of {sorted(UNITS)}")
+        if "Rubric" not in rs.shapes(cls):
+            errors.append(f"lcv:unit on {cls} belongs on the class implementing lcv:Rubric")
+    return errors
+
+
 def _slot_errors(rs: RubricSchema, cls: str, slot_name: str) -> list[str]:
     errors = []
     slot = rs.slot(cls, slot_name)
@@ -156,6 +186,14 @@ def _slot_errors(rs: RubricSchema, cls: str, slot_name: str) -> list[str]:
         allowed = set(rs.lcv.get_enum(enum).permissible_values)
         if tag in ann and ann[tag] not in allowed:
             errors.append(f"lcv:{tag} on {where} must be one of {sorted(allowed)}")
+    for tag in ("parametrize_over", "coverage_over"):
+        if tag in ann and path_problem(ann[tag]) is not None:
+            errors.append(f"lcv:{tag} on {where}: {path_problem(ann[tag])}")
+    if "parametrize_key" in ann:
+        errors += [
+            f"lcv:parametrize_key on {where}: {p}"
+            for p in template_problems(ann["parametrize_key"])
+        ]
     kind = rs.kind(cls, slot_name)
     if kind == "check" and "question" not in ann:
         errors.append(f"no lcv:question on check slot {where}")

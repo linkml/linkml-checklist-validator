@@ -1,16 +1,17 @@
 import yaml
 
 from linkml_checklist_validator.checks import coverage_errors, validation_errors
-from linkml_checklist_validator.paths import artifact_keys
 from linkml_checklist_validator.skeleton import dump, skeleton
 
 
-def test_one_entry_per_annotation(rs, artifact):
+def test_one_entry_per_annotation_needing_judgment(rs, artifact):
     sk = skeleton(rs, artifact, "a.yaml")
-    expected = artifact_keys(
-        artifact, "existing_annotations[]", "{term.id}|{evidence_type}|{original_reference_id}"
-    )
-    assert list(sk["annotation_reviews"]) == expected
+    # the IEA annotation the review ACCEPTs (GO:0005829) is filtered out
+    assert list(sk["annotation_reviews"]) == [
+        "GO:0005515|IPI|PMID:32296183",
+        "GO:0008104|IDA|PMID:25653177",
+        "GO:0051018|IDA|PMID:25653177",
+    ]
 
 
 def test_every_check_is_blank(rs, artifact):

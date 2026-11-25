@@ -1,0 +1,111 @@
+id: https://example.org/multi-file-rubric
+name: multi_file_rubric
+description: A rubric whose unit of work is several gene review files changed in one PR.
+prefixes:
+  linkml: https://w3id.org/linkml/
+  lcv: https://w3id.org/ai4curation/lcv/
+default_prefix: multi_file_rubric
+default_range: string
+imports:
+  - linkml:types
+
+classes:
+  PullRequestRubric:
+    tree_root: true
+    implements:
+      - lcv:Rubric
+    annotations:
+      lcv:unit: files
+    attributes:
+      status:
+        range: RubricStatus
+        required: true
+      subject:
+        required: true
+      filled_by: {}
+      timestamp:
+        range: datetime
+      file_reviews:
+        range: FileReview
+        multivalued: true
+        inlined: true
+        inlined_as_list: false
+        annotations:
+          lcv:parametrize_over: files[]
+          lcv:parametrize_key: "{path}"
+
+  FileReview:
+    attributes:
+      path:
+        identifier: true
+      publications_checked:
+        range: Coverage
+        inlined: true
+        required: true
+        annotations:
+          lcv:question: Every reference in this file was examined, or its omission explained.
+          lcv:coverage_over: content.references[].id
+      annotation_reviews:
+        range: AnnotationReview
+        multivalued: true
+        inlined: true
+        inlined_as_list: false
+        annotations:
+          lcv:parametrize_over: >-
+            content.existing_annotations[] | select(.review.action != "ACCEPT" or .evidence_type != "IEA")
+          lcv:parametrize_key: "{term.id}|{evidence_type}|{original_reference_id}"
+
+  AnnotationReview:
+    attributes:
+      key:
+        identifier: true
+      action_matches_reason:
+        range: Check
+        inlined: true
+        required: true
+        annotations:
+          lcv:question: The action does not contradict its own reason.
+
+  Check:
+    implements:
+      - lcv:BooleanCheck
+    attributes:
+      verdict:
+        range: Verdict
+        required: true
+      reason:
+        required: true
+      remediation: {}
+
+  Coverage:
+    implements:
+      - lcv:CoverageCheck
+    attributes:
+      reason:
+        required: true
+      examined:
+        multivalued: true
+      not_examined:
+        range: NotExamined
+        multivalued: true
+        inlined_as_list: true
+
+  NotExamined:
+    implements:
+      - lcv:NotExamined
+    attributes:
+      item:
+        required: true
+      reason:
+        required: true
+
+enums:
+  Verdict:
+    permissible_values:
+      pass: {}
+      fail: {}
+      not_applicable: {}
+  RubricStatus:
+    permissible_values:
+      in_progress: {}
+      completed: {}

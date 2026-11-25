@@ -1,0 +1,14 @@
+id: Q00000
+gene_symbol: TINY
+existing_annotations:
+  - term: {id: GO:0005634, label: nucleus}
+    evidence_type: IEA
+    original_reference_id: GO_REF:0000044
+    review: {action: ACCEPT}
+  - term: {id: GO:0003677, label: DNA binding}
+    evidence_type: IEA
+    original_reference_id: GO_REF:0000002
+    review: {action: REMOVE}
+references:
+  - id: GO_REF:0000044
+  - id: GO_REF:0000002

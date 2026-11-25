@@ -1,7 +1,7 @@
-"""Build a fill-in rubric instance for one artifact.
+"""Build a fill-in rubric instance for one unit of work (an artifact, or several files).
 
 Every check gets a blank verdict (or answer) and reason, and every
-parametrized slot gets one entry per key computed from the artifact. Each
+parametrized slot gets one entry per item its path selects. Each
 check is preceded by a comment carrying its ``lcv:question``.
 
 >>> from linkml_checklist_validator.rubric import EXAMPLE_SCHEMA, RubricSchema
@@ -25,7 +25,7 @@ from typing import Any
 from ruamel.yaml import YAML
 from ruamel.yaml.comments import CommentedMap
 
-from linkml_checklist_validator.paths import artifact_keys
+from linkml_checklist_validator.paths import keyed_items
 from linkml_checklist_validator.rubric import RubricSchema, annotations
 
 #: LCV roles left blank for the agent to fill.
@@ -38,12 +38,16 @@ OPTIONAL_ROLES = {"remediation"}
 ROLE_ORDER = ["verdict", "answer", "reason", "evidence", "examined", "not_examined"]
 
 
-def skeleton(rs: RubricSchema, artifact: Any, subject: str) -> CommentedMap:
-    """A blank rubric for ``artifact`` following the schema's rubric class."""
-    return _build(rs, rs.rubric_class(), artifact, subject, depth=0)
+def skeleton(rs: RubricSchema, context: Any, subject: str) -> CommentedMap:
+    """A blank rubric following the schema's rubric class.
+
+    ``context`` is the unit as :meth:`RubricSchema.unit_context` builds it;
+    entries nested in a parametrized entry are computed from that entry's item.
+    """
+    return _build(rs, rs.rubric_class(), context, subject, depth=0)
 
 
-def _build(rs: RubricSchema, cls: str, artifact: Any, subject: str, depth: int) -> CommentedMap:
+def _build(rs: RubricSchema, cls: str, context: Any, subject: str, depth: int) -> CommentedMap:
     out = CommentedMap()
     identifier = rs.sv.get_identifier_slot(cls)
     for slot in rs.slots(cls):
@@ -53,14 +57,14 @@ def _build(rs: RubricSchema, cls: str, artifact: Any, subject: str, depth: int) 
         if kind == "parametrized":
             ann = annotations(slot)
             entries = CommentedMap()
-            for key in artifact_keys(artifact, ann["parametrize_over"], ann["parametrize_key"]):
-                entries[key] = _build(rs, slot.range, artifact, subject, depth + 2)
+            for key, item in keyed_items(context, ann["parametrize_over"], ann["parametrize_key"]):
+                entries[key] = _build(rs, slot.range, item, subject, depth + 2)
             out[str(slot.name)] = entries
         elif kind == "check":
             out[str(slot.name)] = _blank_check(rs, slot.range)
             _comment(out, str(slot.name), annotations(slot), depth)
         elif kind == "group":
-            out[str(slot.name)] = _build(rs, slot.range, artifact, subject, depth + 1)
+            out[str(slot.name)] = _build(rs, slot.range, context, subject, depth + 1)
         else:
             role = rs.role(slot)
             if role == "status":

@@ -19,6 +19,9 @@ than a `pass` you cannot back up.
    ```
 
    The comment above each item is its requirement, with its severity and kind.
+   If the rubric's unit is several files (`lcv:unit: files`), pass every file the
+   change touches. Items the rubric filters out (for example IEA annotations a
+   review simply accepts) get no entry. Do not add entries for them.
 2. Fill each item. Do this **after** the artifact is final. If you edit the
    artifact, regenerate or recheck, because parametrized keys follow the artifact.
 3. Set `status: completed`, fill in the filled_by slot and timestamp, and run:

@@ -96,3 +96,39 @@ def test_conformance_errors(schema_path, tmp_path, mutate, expected):
     broken.write_text(yaml.safe_dump(schema, sort_keys=False))
     errors = conformance_errors(RubricSchema(broken))
     assert any(expected in e for e in errors), errors
+
+
+@pytest.mark.parametrize(
+    "mutate,expected",
+    [
+        (
+            _set(ATTRS + ["annotation_reviews", "annotations", "lcv:parametrize_over"], "anns[*]"),
+            "lcv:parametrize_over on GeneReviewRubric.annotation_reviews: bad path 'anns[*]'",
+        ),
+        (
+            _set(
+                ATTRS + ["publications_checked", "annotations", "lcv:coverage_over"],
+                "references[] | select(.id = 1)",
+            ),
+            "lcv:coverage_over on GeneReviewRubric.publications_checked: bad path",
+        ),
+        (
+            _set(ATTRS + ["annotation_reviews", "annotations", "lcv:parametrize_key"], "fixed"),
+            "GeneReviewRubric.annotation_reviews: key template 'fixed' has no",
+        ),
+        (
+            _set(RUBRIC + ["annotations"], {"lcv:unit": "corpus"}),
+            "lcv:unit on GeneReviewRubric must be one of ['file', 'files']",
+        ),
+        (
+            _set(["classes", "Check", "annotations"], {"lcv:unit": "files"}),
+            "lcv:unit on Check belongs on the class implementing lcv:Rubric",
+        ),
+        (
+            _set(RUBRIC + ["annotations"], {"lcv:units": "files"}),
+            "unknown annotation: lcv:units on class GeneReviewRubric",
+        ),
+    ],
+)
+def test_path_and_unit_errors(schema_path, tmp_path, mutate, expected):
+    test_conformance_errors(schema_path, tmp_path, mutate, expected)

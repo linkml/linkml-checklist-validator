@@ -12,10 +12,12 @@ Each project writes its own rubric as a LinkML schema. LCV provides:
 - a metamodel, [`lcv.yaml`](src/linkml_checklist_validator/schema/lcv.yaml), of shapes
   that rubric classes `implements:`: Rubric, BooleanCheck, EvidencedCheck,
   ChoiceCheck and CoverageCheck, plus Evidence;
-- `lcv skeleton`, which writes a fill-in rubric for one artifact, with one entry
-  per parametrized item;
+- `lcv skeleton`, which writes a fill-in rubric for one unit of work, with one
+  entry per parametrized item;
 - `lcv check`, which checks coverage against the artifact, then runs `linkml
   validate`, then checks that the schema conforms to LCV;
+- `lcv validate-schema`, which runs only that last step, so a rubric author
+  can check a rubric schema before any filled rubric exists;
 - `ChecklistCoveragePlugin`, the coverage check as a `linkml validate` plugin;
 - skills for agents: [write-rubric](.claude/skills/write-rubric/SKILL.md) and
   [fill-rubric](.claude/skills/fill-rubric/SKILL.md).
@@ -39,7 +41,13 @@ a trimmed AKAIN1 review. Its items come from recurring review failures:
 - curated UniProt and GOA lines are weighed;
 - every reference is examined.
 
-Per-annotation checks are parametrized over the artifact:
+A filled rubric belongs to one unit of work: here, the one gene review file a
+PR changes, not the whole corpus. Corpus-wide completeness is
+[linkml-data-qc](https://github.com/linkml/linkml-data-qc)'s job.
+
+Per-annotation checks are parametrized over the artifact. The filter limits
+them to annotations that need judgment, which is everything except IEA
+annotations the review simply ACCEPTs:
 
 ```yaml
 annotation_reviews:
@@ -48,9 +56,12 @@ annotation_reviews:
   inlined: true
   inlined_as_list: false
   annotations:
-    lcv:parametrize_over: existing_annotations[]
+    lcv:parametrize_over: >-
+      existing_annotations[] | select(.review.action != "ACCEPT" or .evidence_type != "IEA")
     lcv:parametrize_key: "{term.id}|{evidence_type}|{original_reference_id}"
 ```
+
+Of AKAIN1's four annotations, the IEA ACCEPT of GO:0005829 needs no entry.
 
 Generate the skeleton:
 

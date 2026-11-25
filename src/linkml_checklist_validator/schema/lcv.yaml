@@ -21,11 +21,19 @@ description: |-
   Parametrized items (one entry per thing in the reviewed artifact) are
   multivalued slots inlined as a dict, annotated with:
 
-  - `lcv:parametrize_over`: a path into the artifact, e.g. `existing_annotations[]`
+  - `lcv:parametrize_over`: a path into the artifact, e.g. `existing_annotations[]`,
+    optionally filtered jq-style, e.g.
+    `existing_annotations[] | select(.review.action != "ACCEPT" or .evidence_type != "IEA")`
   - `lcv:parametrize_key`: a key template, e.g. `{term.id}|{evidence_type}`
+
+  Paths on slots inside a parametrized entry are relative to that entry's item.
 
   A CoverageCheck slot may carry `lcv:coverage_over`, a path to the values
   that must each be examined or explained (e.g. `references[].id`).
+
+  A filled rubric is about one unit of work. On the rubric class,
+  `lcv:unit: files` makes that unit several files, exposed to paths as
+  `files[].path` and `files[].content`. The default, `file`, is one artifact.
 license: MIT
 prefixes:
   linkml: https://w3id.org/linkml/

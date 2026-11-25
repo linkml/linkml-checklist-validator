@@ -80,7 +80,8 @@ how good an artifact is, but they look at different things:
   evidence. LCV then checks that the checklist is complete against the artifact
   (one entry per annotation, every reference accounted for) and well-formed.
 
-The two complement each other. A data-qc score can be a deterministic rubric
+A filled LCV rubric is about one unit of work, such as the file a PR changes.
+Corpus-wide completeness is left to data-qc. The two complement each other. A data-qc score can be a deterministic rubric
 item: a check whose answer is a number, with a threshold and a reason, plus a
 command + output_digest receipt from the `linkml-data-qc` run. That is a
 natural next check shape, beside the boolean, choice and coverage shapes. LCV

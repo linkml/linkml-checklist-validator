@@ -1,4 +1,4 @@
-"""The ``lcv`` command: ``lcv skeleton`` and ``lcv check``."""
+"""The ``lcv`` command: ``lcv skeleton``, ``lcv check`` and ``lcv validate-schema``."""
 
 from pathlib import Path
 from typing import Annotated
@@ -18,8 +18,13 @@ app = typer.Typer(
 SchemaArg = Annotated[
     Path, typer.Argument(exists=True, dir_okay=False, help="The project's rubric schema.")
 ]
-ArtifactArg = Annotated[
-    Path, typer.Argument(exists=True, dir_okay=False, help="The artifact under review.")
+ArtifactsArg = Annotated[
+    list[Path],
+    typer.Argument(
+        exists=True,
+        dir_okay=False,
+        help="The artifact under review; several files if the rubric has lcv:unit files.",
+    ),
 ]
 FilledArg = Annotated[Path, typer.Argument(exists=True, dir_okay=False, help="The filled rubric.")]
 OutputOpt = Annotated[
@@ -32,14 +37,25 @@ def _load(path: Path):
         return yaml.safe_load(f)
 
 
+def _unit(rs: RubricSchema, artifacts: list[Path]):
+    if rs.unit() == "file" and len(artifacts) != 1:
+        raise typer.BadParameter(
+            f"{rs.rubric_class()} reviews one artifact; give one, or set lcv:unit: files",
+            param_hint="ARTIFACTS",
+        )
+    return rs.load_unit(artifacts)
+
+
 @app.command("skeleton")
 def skeleton_cmd(
     rubric_schema: SchemaArg,
-    artifact: ArtifactArg,
+    artifacts: ArtifactsArg,
     output: OutputOpt = None,
 ):
-    """Write a fill-in rubric for ARTIFACT, one entry per parametrized key."""
-    text = dump(skeleton(RubricSchema(rubric_schema), _load(artifact), str(artifact)))
+    """Write a fill-in rubric for ARTIFACTS, one entry per parametrized key."""
+    rs = RubricSchema(rubric_schema)
+    subject = ", ".join(str(a) for a in artifacts)
+    text = dump(skeleton(rs, _unit(rs, artifacts), subject))
     if output is None:
         typer.echo(text, nl=False)
     else:
@@ -51,13 +67,13 @@ def skeleton_cmd(
 def check(
     rubric_schema: SchemaArg,
     filled: FilledArg,
-    artifact: ArtifactArg,
+    artifacts: ArtifactsArg,
 ):
     """Check a filled rubric: coverage, then linkml validate, then LCV conformance."""
     rs = RubricSchema(rubric_schema)
     data = _load(filled)
     stages = {
-        "coverage": coverage_errors(rs, data, _load(artifact)),
+        "coverage": coverage_errors(rs, data, _unit(rs, artifacts)),
         "validation": validation_errors(rs, data),
         "conformance": conformance_errors(rs),
     }
@@ -68,6 +84,16 @@ def check(
     failed = any(stages.values())
     typer.echo(f"{'FAIL' if failed else 'OK'} ({summary})")
     raise typer.Exit(1 if failed else 0)
+
+
+@app.command("validate-schema")
+def validate_schema(rubric_schema: SchemaArg):
+    """Check a rubric schema against the LCV metamodel (the conformance stage of check)."""
+    errors = conformance_errors(RubricSchema(rubric_schema))
+    for line in errors:
+        typer.echo(line)
+    typer.echo(f"{'FAIL' if errors else 'OK'} (conformance: {len(errors)})")
+    raise typer.Exit(1 if errors else 0)
 
 
 if __name__ == "__main__":

@@ -56,23 +56,6 @@ annotation_reviews:
     action_matches_reason:
       verdict: pass
       reason: The reason argues the term is uninformative under the GO:0005515 policy, matching REMOVE.
-  GO:0005829|IEA|GO_REF:0000107:
-    action_has_supporting_text:
-      verdict: pass
-      reason: The ACCEPT cites the mouse IDA source paper with a verbatim quote.
-      evidence:
-        - reference_id: PMID:25653177
-          excerpt: >-
-            incorporate the FLAG tag into the C-terminus of the endogenous C18orf42 protein in
-            the mouse neural cell line Neuro2a.
-    supporting_text_not_title:
-      verdict: pass
-      reason: >-
-        The quote is a methods sentence; the title is "Hypothetical gene C18orf42 encodes a novel
-        protein kinase A-binding protein."
-    action_matches_reason:
-      verdict: pass
-      reason: The reason calls the orthology transfer well grounded, matching ACCEPT.
   GO:0008104|IDA|PMID:25653177:
     action_has_supporting_text:
       verdict: pass

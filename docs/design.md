@@ -28,6 +28,76 @@ LinkML schema: each item is a slot, and its answer type is the slot's range.
 The cost is that rubric authors write LinkML. The `write-rubric` skill and the
 gene review example keep that small.
 
+## Scope: one unit of work
+
+A filled rubric attests to **one unit of work**: usually the one artifact a PR
+changes, such as one gene review file. It is never about the whole corpus.
+Requiring a rubric entry for every annotation in every file would cost N files
+× M annotations and would mostly restate what nobody touched. Checking
+corpus-wide completeness, meaning how fully the records populate recommended
+slots, is [linkml-data-qc](https://github.com/linkml/linkml-data-qc)'s job.
+LCV asks what was judged in this change and how.
+
+Two features keep a unit small and focused.
+
+**Filters.** `lcv:parametrize_over` accepts a jq-style `select(...)` stage, so
+per-item entries are required only where judgment is needed:
+
+```yaml
+lcv:parametrize_over: >-
+  existing_annotations[] | select(.review.action != "ACCEPT" or .evidence_type != "IEA")
+```
+
+The predicate syntax is deliberately small:
+
+- comparisons `.field.path == literal` and `!=`;
+- literals are a quoted string, a number, `true`, `false` or `null`;
+- comparisons combine with `and` and `or` (`and` binds tighter, no parentheses);
+- a missing field compares as `null`, so an unreviewed annotation (no
+  `review.action`) is selected;
+- predicate fields cannot fan out (`[]`).
+
+Stages are piped with `|`, so a path can continue after a filter, e.g.
+`references[] | select(.id != "GO_REF:0000107") | .id`.
+
+**Multi-file units.** When a change touches several files, set
+`lcv:unit: files` on the rubric class and pass every file
+(`lcv skeleton SCHEMA a.yaml b.yaml`, `lcv check SCHEMA FILLED a.yaml b.yaml`).
+Paths then see `{"files": [{"path": ..., "content": ...}]}`. Parametrize over
+`files[]` keyed by `{path}`, and nest per-item blocks inside. Paths on slots of
+a parametrized entry are evaluated relative to that entry's item:
+
+```yaml
+PullRequestRubric:
+  implements: [lcv:Rubric]
+  annotations:
+    lcv:unit: files
+  attributes:
+    file_reviews:
+      range: FileReview            # identifier: path
+      multivalued: true
+      inlined: true
+      inlined_as_list: false
+      annotations:
+        lcv:parametrize_over: files[]
+        lcv:parametrize_key: "{path}"
+FileReview:
+  attributes:
+    path: {identifier: true}
+    publications_checked:          # a CoverageCheck, per file
+      annotations:
+        lcv:coverage_over: content.references[].id
+    annotation_reviews:            # per annotation, per file, filtered
+      annotations:
+        lcv:parametrize_over: >-
+          content.existing_annotations[] | select(.review.action != "ACCEPT" or .evidence_type != "IEA")
+        lcv:parametrize_key: "{term.id}|{evidence_type}|{original_reference_id}"
+```
+
+Coverage errors name the nesting, e.g.
+`missing: GO:0003677|IEA|GO_REF:0000002 [file_reviews[b.yaml].annotation_reviews]`.
+A full example is `tests/data/multi_file_rubric.yaml`.
+
 ## Shapes
 
 | LCV class | Holds | Notes |
@@ -65,7 +135,11 @@ gene review example keep that small.
   until it is filled.
 - **Paths use jq-style `[]`**, as in linkml-data-qc: `existing_annotations[]`
   or `references[].id`. These are dot-separated field names, where `name[]`
-  fans out over a list.
+  fans out over a list. A `| select(...)` stage filters (see Scope above).
+  An optional leading dot is allowed, as in jq.
+- **Schema conformance is its own command**, `lcv validate-schema`, and `lcv
+  check` runs it as its third stage. It also reports paths and key templates
+  that do not parse, and bad `lcv:unit` values.
 - **The coverage check is also a `linkml validate` plugin**
   (`linkml_checklist_validator.plugins.ChecklistCoveragePlugin`), like the term
   and reference validators. It takes an `artifact` path. Without one, it uses
@@ -80,7 +154,8 @@ gene review example keep that small.
    lists are compared with `lcv:coverage_over` values.
 2. **Validation.** This is `linkml validate` against the project schema (the
    Python API with the same JSON Schema plugin the CLI uses).
-3. **Conformance.** The project schema is checked against the LCV shapes it implements.
+3. **Conformance.** The project schema is checked against the LCV shapes it
+   implements. This is the same check as `lcv validate-schema`.
 
 All three stages run, and the exit status is non-zero if any of them reports an
 error. `linkml validate` with `ChecklistCoveragePlugin` gives stages 1 and 2 in a

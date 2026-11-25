@@ -105,9 +105,13 @@ classes:
         multivalued: true
         inlined: true
         inlined_as_list: false
-        description: One entry per existing annotation in the review file.
+        description: >-
+          One entry per existing annotation that needs judgment: everything except
+          IEA annotations the review ACCEPTs (REMOVE, MODIFY, NEW, other actions,
+          unreviewed, and non-IEA ACCEPT).
         annotations:
-          lcv:parametrize_over: existing_annotations[]
+          lcv:parametrize_over: >-
+            existing_annotations[] | select(.review.action != "ACCEPT" or .evidence_type != "IEA")
           lcv:parametrize_key: "{term.id}|{evidence_type}|{original_reference_id}"
 
   AnnotationReview:

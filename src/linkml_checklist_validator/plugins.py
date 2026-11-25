@@ -27,9 +27,7 @@ and run ``linkml validate --config that.yaml filled-rubric.yaml``.
 """
 
 from collections.abc import Iterator
-from pathlib import Path
 
-import yaml
 from linkml.validator.plugins import ValidationPlugin
 from linkml.validator.report import Severity, ValidationResult
 from linkml.validator.validation_context import ValidationContext
@@ -41,22 +39,26 @@ from linkml_checklist_validator.rubric import RubricSchema
 class ChecklistCoveragePlugin(ValidationPlugin):
     """Check that a filled rubric covers every item of the artifact it is about.
 
-    :param artifact: path of the artifact under review. If omitted, the value of
-        the rubric's subject slot (the slot playing ``lcv:subject``) is used as
-        the path, resolved against the current directory.
+    :param artifact: path of the artifact under review, or a list of paths for a
+        rubric with ``lcv:unit: files``. If omitted, the value of the rubric's
+        subject slot (the slot playing ``lcv:subject``) is used as the path,
+        resolved against the current directory.
     """
 
-    def __init__(self, artifact: str | None = None):
+    def __init__(self, artifact: str | list[str] | None = None):
         self.artifact = artifact
 
     def process(self, instance: dict, context: ValidationContext) -> Iterator[ValidationResult]:
         rs = RubricSchema(context.schema_view)
-        path = self.artifact or instance.get(rs.roles(rs.rubric_class()).get("subject"))
-        if path is None:
+        paths = self.artifact or instance.get(rs.roles(rs.rubric_class()).get("subject"))
+        if paths is None:
             yield self._result("no artifact: configure `artifact` or fill the subject slot")
             return
-        artifact = yaml.safe_load(Path(path).read_text())
-        for error in coverage_errors(rs, instance, artifact):
+        paths = [paths] if isinstance(paths, str) else paths
+        if rs.unit() == "file" and len(paths) != 1:
+            yield self._result(f"{rs.rubric_class()} reviews one artifact; got {len(paths)}")
+            return
+        for error in coverage_errors(rs, instance, rs.load_unit(paths)):
             yield self._result(error)
 
     @staticmethod
