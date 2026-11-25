@@ -14,8 +14,20 @@ dependencies = [
     "typer>=0.12",
 ]
 
+keywords = ["linkml", "checklist", "rubric", "validation", "curation", "ai-agents"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "License :: OSI Approved :: MIT License",
+    "Topic :: Scientific/Engineering :: Bio-Informatics",
+]
+
+[project.urls]
+Homepage = "https://github.com/ai4curation/linkml-checklist-validator"
+Issues = "https://github.com/ai4curation/linkml-checklist-validator/issues"
+
 [project.scripts]
 lcv = "linkml_checklist_validator.cli:app"
+linkml-checklist-validator = "linkml_checklist_validator.cli:app"
 
 [dependency-groups]
 dev = [

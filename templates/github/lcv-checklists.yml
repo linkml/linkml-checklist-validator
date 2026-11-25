@@ -1,0 +1,64 @@
+# Copy to .github/workflows/lcv-checklists.yml and edit the env block.
+#
+# For every artifact a PR adds or changes, require a checklist added in the
+# same PR, and run `lcv check` on it. Starts warn-only: set the repository
+# variable LCV_ENFORCE=true (Settings > Secrets and variables > Actions >
+# Variables) to make failures fail the job, then mark the job as a required
+# status check.
+name: Checklists
+
+on:
+  pull_request:
+  merge_group:
+
+permissions:
+  contents: read
+
+env:
+  # The project's rubric schema.
+  RUBRIC: rubrics/gene_review_rubric.yaml
+  # Git pathspec of the artifacts that need a checklist.
+  ARTIFACTS: "genes/*/*/*-ai-review.yaml"
+  # A checklist for <dir>/<file> lives at $CHECKLIST_ROOT/<dir>/<session-id>.checklist.yaml,
+  # next to the provenance record of the same session.
+  CHECKLIST_ROOT: history
+  # How to run lcv; pin the version you have tested.
+  LCV: uvx --from linkml-checklist-validator==0.1.* lcv
+  LCV_ENFORCE: ${{ vars.LCV_ENFORCE || 'false' }}
+
+jobs:
+  checklists:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: astral-sh/setup-uv@v6
+      - name: Check the checklist of every changed artifact
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
+        run: |
+          set -euo pipefail
+          warn=""; level=error
+          if [ "$LCV_ENFORCE" != "true" ]; then warn="--warn"; level=warning; fi
+          summary="${GITHUB_STEP_SUMMARY:-/dev/null}"
+          status=0
+          changed=$(git diff --name-only --diff-filter=AMR "$BASE_SHA"...HEAD -- "$ARTIFACTS")
+          if [ -z "$changed" ]; then
+            echo "No changed artifacts match $ARTIFACTS."
+            exit 0
+          fi
+          while IFS= read -r artifact; do
+            dir="$CHECKLIST_ROOT/$(dirname "$artifact")"
+            checklists=$(git diff --name-only --diff-filter=AMR "$BASE_SHA"...HEAD -- "$dir/*.checklist.yaml")
+            if [ -z "$checklists" ]; then
+              echo "::$level file=$artifact::no checklist: this PR changes $artifact but adds no $dir/<session-id>.checklist.yaml (create one with: lcv skeleton $RUBRIC $artifact -o $dir/<session-id>.checklist.yaml)"
+              printf -- '- %s `%s`: no checklist in `%s/`\n' "$([ -n "$warn" ] && echo ⚠️ || echo ❌)" "$artifact" "$dir" >> "$summary"
+              [ -n "$warn" ] || status=1
+              continue
+            fi
+            while IFS= read -r checklist; do
+              $LCV check "$RUBRIC" "$checklist" "$artifact" --format github $warn --summary "$summary" || status=1
+            done <<< "$checklists"
+          done <<< "$changed"
+          exit $status
