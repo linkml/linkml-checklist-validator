@@ -32,12 +32,13 @@ from linkml.validator.plugins import ValidationPlugin
 from linkml.validator.report import Severity, ValidationResult
 from linkml.validator.validation_context import ValidationContext
 
-from linkml_checklist_validator.checks import coverage_errors
+from linkml_checklist_validator.checks import coverage_errors, unfilled_errors
 from linkml_checklist_validator.rubric import RubricSchema
 
 
 class ChecklistCoveragePlugin(ValidationPlugin):
-    """Check that a filled rubric covers every item of the artifact it is about.
+    """Check that a filled rubric covers every item of the artifact it is about,
+    and that no skeleton placeholder (``FILL_IN``, ``INSTRUCTIONS: ...``) is left.
 
     :param artifact: path of the artifact under review, or a list of paths for a
         rubric with ``lcv:unit: files``. If omitted, the value of the rubric's
@@ -50,6 +51,8 @@ class ChecklistCoveragePlugin(ValidationPlugin):
 
     def process(self, instance: dict, context: ValidationContext) -> Iterator[ValidationResult]:
         rs = RubricSchema(context.schema_view)
+        for error in unfilled_errors(rs, instance):
+            yield self._result(error, "lcv-unfilled")
         paths = self.artifact or instance.get(rs.roles(rs.rubric_class()).get("subject"))
         if paths is None:
             yield self._result("no artifact: configure `artifact` or fill the subject slot")
@@ -62,5 +65,5 @@ class ChecklistCoveragePlugin(ValidationPlugin):
             yield self._result(error)
 
     @staticmethod
-    def _result(message: str) -> ValidationResult:
-        return ValidationResult(type="lcv-coverage", severity=Severity.ERROR, message=message)
+    def _result(message: str, kind: str = "lcv-coverage") -> ValidationResult:
+        return ValidationResult(type=kind, severity=Severity.ERROR, message=message)

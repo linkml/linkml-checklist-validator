@@ -1,12 +1,19 @@
-"""The ``lcv`` command: ``lcv skeleton``, ``lcv check`` and ``lcv validate-schema``."""
+"""The ``lcv`` command: ``skeleton`` (alias ``stubs``), ``check`` and ``validate-schema``."""
 
+from enum import Enum
 from pathlib import Path
 from typing import Annotated
 
 import typer
 import yaml
 
-from linkml_checklist_validator.checks import conformance_errors, coverage_errors, validation_errors
+from linkml_checklist_validator.checks import (
+    conformance_errors,
+    coverage_errors,
+    unfilled_errors,
+    validation_errors,
+)
+from linkml_checklist_validator.report import failed, github_lines, markdown_summary, summary_line
 from linkml_checklist_validator.rubric import RubricSchema
 from linkml_checklist_validator.skeleton import dump, skeleton
 
@@ -52,7 +59,7 @@ def skeleton_cmd(
     artifacts: ArtifactsArg,
     output: OutputOpt = None,
 ):
-    """Write a fill-in rubric for ARTIFACTS, one entry per parametrized key."""
+    """Write a stub rubric for ARTIFACTS: one entry per parametrized key, every answer FILL_IN."""
     rs = RubricSchema(rubric_schema)
     subject = ", ".join(str(a) for a in artifacts)
     text = dump(skeleton(rs, _unit(rs, artifacts), subject))
@@ -63,27 +70,55 @@ def skeleton_cmd(
         typer.echo(f"wrote {output}", err=True)
 
 
+app.command("stubs", help="Alias of skeleton.")(skeleton_cmd)
+
+
+class Format(str, Enum):
+    text = "text"
+    github = "github"
+
+
 @app.command()
 def check(
     rubric_schema: SchemaArg,
     filled: FilledArg,
     artifacts: ArtifactsArg,
+    format: Annotated[
+        Format, typer.Option("--format", help="text, or github for ::error annotations.")
+    ] = Format.text,
+    warn: Annotated[
+        bool, typer.Option("--warn", help="Report problems but exit 0 (for warn-only rollout).")
+    ] = False,
+    summary: Annotated[
+        Path | None,
+        typer.Option(help='Append a markdown report here, e.g. "$GITHUB_STEP_SUMMARY".'),
+    ] = None,
 ):
-    """Check a filled rubric: coverage, then linkml validate, then LCV conformance."""
+    """Check a filled rubric: coverage, unfilled placeholders, linkml validate, conformance.
+
+    Validation is skipped while placeholders remain, so a stub reports plain
+    "unfilled:" lines rather than enum and type errors.
+    """
     rs = RubricSchema(rubric_schema)
     data = _load(filled)
+    unfilled = unfilled_errors(rs, data)
     stages = {
         "coverage": coverage_errors(rs, data, _unit(rs, artifacts)),
-        "validation": validation_errors(rs, data),
+        "unfilled": unfilled,
+        "validation": None if unfilled else validation_errors(rs, data),
         "conformance": conformance_errors(rs),
     }
-    for errors in stages.values():
-        for line in errors:
-            typer.echo(line)
-    summary = ", ".join(f"{name}: {len(errors)}" for name, errors in stages.items())
-    failed = any(stages.values())
-    typer.echo(f"{'FAIL' if failed else 'OK'} ({summary})")
-    raise typer.Exit(1 if failed else 0)
+    if format == Format.github:
+        lines = github_lines(stages, str(filled), str(rubric_schema), warn)
+    else:
+        lines = [p for problems in stages.values() for p in problems or []]
+    for line in lines:
+        typer.echo(line)
+    typer.echo(summary_line(stages))
+    if summary is not None:
+        with summary.open("a") as f:
+            f.write(markdown_summary(stages, str(filled), [str(a) for a in artifacts], warn))
+    raise typer.Exit(1 if failed(stages) and not warn else 0)
 
 
 @app.command("validate-schema")

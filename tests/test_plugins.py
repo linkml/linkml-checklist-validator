@@ -68,3 +68,12 @@ def test_linkml_validate_config(example_dir, monkeypatch, filled, exit_code, exp
     )
     assert result.exit_code == exit_code, result.output
     assert expected in result.output
+
+
+def test_unfilled_placeholders(validator, passing, artifact_path):
+    rubric = copy.deepcopy(passing)
+    rubric["goa_empty_explained"]["reason"] = "INSTRUCTIONS: say why"
+    report = validator(artifact=str(artifact_path)).validate(rubric, "GeneReviewRubric")
+    assert [(r.type, r.message) for r in report.results] == [
+        ("lcv-unfilled", "unfilled: goa_empty_explained (reason)")
+    ]

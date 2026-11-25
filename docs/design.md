@@ -130,9 +130,24 @@ A full example is `tests/data/multi_file_rubric.yaml`.
   requires it, and a verdict enum of exactly the LCV values. Check slots must
   carry `lcv:question`. Unknown `lcv:` annotations and bad severity or check_kind
   values are reported, which catches typos.
-- **The skeleton writes questions as comments** above each item, and pre-fills
-  status, subject and a quoted timestamp. A skeleton is deliberately invalid
-  until it is filled.
+- **Stubs are agent-proof.** `lcv skeleton` (alias `stubs`) pre-fills only
+  status, subject and a quoted timestamp. Every value the agent must supply is
+  a placeholder chosen to be invalid: `FILL_IN` is not a verdict or answer, and
+  is a string where a list is expected, so even plain `linkml validate` rejects
+  every untouched check. Reasons are written as `INSTRUCTIONS: ...`. Above each
+  item, a comment gives its question and an `INSTRUCTIONS: FILL IN AN OBJECT
+  LIKE {...}` example for that check's shape, using the project's own slot
+  names and enum values.
+- **Unfilled items are reported plainly.** `lcv check` lists each item that
+  still holds a placeholder as `unfilled: <item path> (fields)`. While any are
+  left it skips LinkML validation, so the agent sees what to fill rather than
+  enum and type errors. The `linkml validate` plugin reports them too, because
+  an `INSTRUCTIONS:` reason is a valid string as far as LinkML is concerned.
+- **CI output.** `--format github` emits `::error file=...,line=...::`
+  annotations: rubric problems point at their line in the checklist, and
+  conformance problems at the schema. `--summary FILE` appends a markdown
+  report, for `$GITHUB_STEP_SUMMARY`. `--warn` reports everything (as
+  `::warning`) and exits 0, for a warn-only rollout.
 - **Paths use jq-style `[]`**, as in linkml-data-qc: `existing_annotations[]`
   or `references[].id`. These are dot-separated field names, where `name[]`
   fans out over a list. A `| select(...)` stage filters (see Scope above).
@@ -152,11 +167,12 @@ A full example is `tests/data/multi_file_rubric.yaml`.
 1. **Coverage.** Keys computed from the artifact are compared with the keys in
    the filled rubric (`missing:`, `unexpected:`, `duplicate:`). CoverageCheck
    lists are compared with `lcv:coverage_over` values.
-2. **Validation.** This is `linkml validate` against the project schema (the
+2. **Unfilled.** Stub placeholders that are still present (`unfilled:`).
+3. **Validation**, skipped while anything is unfilled. This is `linkml validate` against the project schema (the
    Python API with the same JSON Schema plugin the CLI uses).
-3. **Conformance.** The project schema is checked against the LCV shapes it
+4. **Conformance.** The project schema is checked against the LCV shapes it
    implements. This is the same check as `lcv validate-schema`.
 
-All three stages run, and the exit status is non-zero if any of them reports an
+All stages run, and the exit status is non-zero if any of them reports an
 error. `linkml validate` with `ChecklistCoveragePlugin` gives stages 1 and 2 in a
 single report.

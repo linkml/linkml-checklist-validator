@@ -1,10 +1,13 @@
-"""The three stages of ``lcv check``. Each returns a list of plain error lines.
+"""The stages of ``lcv check``. Each returns a list of :class:`Problem` lines.
 
 1. :func:`coverage_errors`: the filled rubric has exactly one entry per
    parametrized key, and coverage checks account for every value they cover.
-2. :func:`validation_errors`: ``linkml validate`` against the project schema.
-3. :func:`conformance_errors`: the project schema follows the LCV shapes it
-   claims to implement.
+2. :func:`unfilled_errors`: no skeleton placeholder (``FILL_IN``,
+   ``INSTRUCTIONS: ...``) is left.
+3. :func:`validation_errors`: ``linkml validate`` against the project schema
+   (skipped by ``lcv check`` while anything is unfilled).
+4. :func:`conformance_errors`: the project schema follows the LCV shapes it
+   claims to implement (also ``lcv validate-schema``).
 
 >>> from linkml_checklist_validator.rubric import EXAMPLE_SCHEMA, RubricSchema
 >>> conformance_errors(RubricSchema(EXAMPLE_SCHEMA))
@@ -25,9 +28,26 @@ from linkml_checklist_validator.rubric import (
     RubricSchema,
     annotations,
 )
+from linkml_checklist_validator.skeleton import is_placeholder
 
 
-def coverage_errors(rs: RubricSchema, filled: Any, artifact: Any) -> list[str]:
+class Problem(str):
+    """An error line, plus the keys locating it in the filled rubric (if any).
+
+    >>> p = Problem("missing: X [a]", ("a",))
+    >>> p == "missing: X [a]", p.keys
+    (True, ('a',))
+    """
+
+    keys: tuple[str, ...]
+
+    def __new__(cls, message: str, keys: tuple[str, ...] = ()):
+        problem = super().__new__(cls, message)
+        problem.keys = keys
+        return problem
+
+
+def coverage_errors(rs: RubricSchema, filled: Any, artifact: Any) -> list[Problem]:
     """Compare the keys an artifact calls for with those a filled rubric has.
 
     ``artifact`` is the unit under review as :meth:`RubricSchema.unit_context`
@@ -48,14 +68,17 @@ def coverage_errors(rs: RubricSchema, filled: Any, artifact: Any) -> list[str]:
     missing: GO:1|IDA|PMID:1 [annotation_reviews]
     unexpected: GO:9|IDA|PMID:1 [annotation_reviews]
     """
-    return _coverage(rs, rs.rubric_class(), filled, artifact, prefix="")
+    return _coverage(rs, rs.rubric_class(), filled, artifact, prefix="", keys=())
 
 
-def _coverage(rs: RubricSchema, cls: str, data: Any, context: Any, prefix: str) -> list[str]:
+def _coverage(
+    rs: RubricSchema, cls: str, data: Any, context: Any, prefix: str, keys: tuple[str, ...]
+) -> list[Problem]:
     errors = []
     data = data if isinstance(data, dict) else {}
     for slot in rs.slots(cls):
         where = f"{prefix}{slot.name}"
+        here = (*keys, str(slot.name))
         value = data.get(slot.name)
         kind = rs.kind(cls, slot.name)
         ann = annotations(slot)
@@ -65,28 +88,89 @@ def _coverage(rs: RubricSchema, cls: str, data: Any, context: Any, prefix: str) 
             expected = [k for k, _ in pairs]
             for key, n in Counter(expected).items():
                 if n > 1:
-                    errors.append(f"duplicate: {key} [{where}] appears {n} times in the artifact")
+                    errors.append(
+                        Problem(
+                            f"duplicate: {key} [{where}] appears {n} times in the artifact", here
+                        )
+                    )
             if value is not None and not isinstance(value, dict):
-                errors.append(f"not keyed: {where} must be a mapping from key to entry")
+                errors.append(
+                    Problem(f"not keyed: {where} must be a mapping from key to entry", here)
+                )
                 continue
             filled = value or {}
             errors += [
-                f"missing: {k} [{where}]" for k in dict.fromkeys(expected) if k not in filled
+                Problem(f"missing: {k} [{where}]", here)
+                for k in dict.fromkeys(expected)
+                if k not in filled
             ]
-            errors += [f"unexpected: {k} [{where}]" for k in filled if k not in expected]
+            errors += [
+                Problem(f"unexpected: {k} [{where}]", (*here, str(k)))
+                for k in filled
+                if k not in expected
+            ]
             for key, entry in filled.items():
                 if key in items:
-                    errors += _coverage(rs, slot.range, entry, items[key], f"{where}[{key}].")
+                    errors += _coverage(
+                        rs, slot.range, entry, items[key], f"{where}[{key}].", (*here, str(key))
+                    )
         elif kind == "check" and "coverage_over" in ann:
             covered = _covered(rs, slot.range, value)
             errors += [
-                f"missing: {v} [{where}]"
+                Problem(f"missing: {v} [{where}]", here)
                 for v in dict.fromkeys(select(context, ann["coverage_over"]))
                 if str(v) not in covered
             ]
         elif kind == "group":
-            errors += _coverage(rs, slot.range, value, context, f"{where}.")
+            errors += _coverage(rs, slot.range, value, context, f"{where}.", here)
     return errors
+
+
+def unfilled_errors(rs: RubricSchema, filled: Any) -> list[Problem]:
+    """Items still holding skeleton placeholders, one line per item.
+
+    >>> from linkml_checklist_validator.rubric import EXAMPLE_SCHEMA
+    >>> rs = RubricSchema(EXAMPLE_SCHEMA)
+    >>> filled = {"reviewer": "FILL_IN", "annotation_reviews": {"K": {
+    ...     "action_matches_reason": {"verdict": "pass", "reason": "INSTRUCTIONS: say why"}}}}
+    >>> for e in unfilled_errors(rs, filled):
+    ...     print(e)
+    unfilled: reviewer
+    unfilled: annotation_reviews[K].action_matches_reason (reason)
+    """
+    return _unfilled(rs, rs.rubric_class(), filled, prefix="", keys=())
+
+
+def _unfilled(
+    rs: RubricSchema, cls: str, data: Any, prefix: str, keys: tuple[str, ...]
+) -> list[Problem]:
+    errors = []
+    data = data if isinstance(data, dict) else {}
+    for slot in rs.slots(cls):
+        where = f"{prefix}{slot.name}"
+        here = (*keys, str(slot.name))
+        value = data.get(slot.name)
+        kind = rs.kind(cls, slot.name)
+        if kind == "parametrized" and isinstance(value, dict):
+            for key, entry in value.items():
+                errors += _unfilled(rs, slot.range, entry, f"{where}[{key}].", (*here, str(key)))
+        elif kind == "group":
+            errors += _unfilled(rs, slot.range, value, f"{where}.", here)
+        elif kind == "check" and isinstance(value, dict):
+            fields = [str(k) for k, v in value.items() if _contains_placeholder(v)]
+            if fields:
+                errors.append(Problem(f"unfilled: {where} ({', '.join(fields)})", here))
+        elif _contains_placeholder(value):
+            errors.append(Problem(f"unfilled: {where}", here))
+    return errors
+
+
+def _contains_placeholder(value: Any) -> bool:
+    if isinstance(value, dict):
+        return any(_contains_placeholder(v) for v in value.values())
+    if isinstance(value, list):
+        return any(_contains_placeholder(v) for v in value)
+    return is_placeholder(value)
 
 
 def _covered(rs: RubricSchema, cls: str, check: Any) -> set[str]:
@@ -105,13 +189,52 @@ def _covered(rs: RubricSchema, cls: str, check: Any) -> set[str]:
     return covered
 
 
-def validation_errors(rs: RubricSchema, filled: Any) -> list[str]:
+def validation_errors(rs: RubricSchema, filled: Any) -> list[Problem]:
     """Errors from validating the filled rubric with LinkML (as ``linkml validate``)."""
     report = validate(filled, rs.source, target_class=rs.rubric_class())
-    return [f"invalid: {r.message}" for r in report.results]
+    return [
+        Problem(f"invalid: {r.message}", _pointer_keys(r.message, filled)) for r in report.results
+    ]
 
 
-def conformance_errors(rs: RubricSchema) -> list[str]:
+def _pointer_keys(message: str, data: Any) -> tuple[str, ...]:
+    """Keys of the location a jsonschema message ends with (`` in /a/b``).
+
+    Keys may themselves contain ``/``, so segments are rejoined greedily
+    against the data.
+
+    >>> _pointer_keys("x is bad in /a/b|c/d", {"a": {"b|c": {"d": 1}}})
+    ('a', 'b|c', 'd')
+    >>> _pointer_keys("x is bad in /refs/file:a/b.txt", {"refs": {"file:a/b.txt": 1}})
+    ('refs', 'file:a/b.txt')
+    >>> _pointer_keys("x is bad in /", {})
+    ()
+    """
+    if " in /" not in message:
+        return ()
+    segments = message.rsplit(" in /", 1)[1].split("/")
+    keys: list[str] = []
+    node = data
+    i = 0
+    while i < len(segments) and segments[i]:
+        for j in range(len(segments), i, -1):
+            key = "/".join(segments[i:j])
+            if isinstance(node, dict) and key in node:
+                keys.append(key)
+                node = node[key]
+                i = j
+                break
+            if isinstance(node, list) and key.isdigit() and int(key) < len(node):
+                keys.append(key)
+                node = node[int(key)]
+                i = j
+                break
+        else:
+            break
+    return tuple(keys)
+
+
+def conformance_errors(rs: RubricSchema) -> list[Problem]:
     """Ways in which the project schema does not follow the LCV shapes.
 
     A class implementing an LCV shape must have a slot for every slot of that
@@ -133,7 +256,7 @@ def conformance_errors(rs: RubricSchema) -> list[str]:
         own = list(cls.slots) + list(cls.attributes)
         for slot_name in own:
             errors += _slot_errors(rs, cls.name, slot_name)
-    return list(dict.fromkeys(errors))
+    return [Problem(e) for e in dict.fromkeys(errors)]
 
 
 def _shape_errors(rs: RubricSchema, cls: str) -> list[str]:
