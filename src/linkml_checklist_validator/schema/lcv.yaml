@@ -1,0 +1,280 @@
+id: https://w3id.org/ai4curation/lcv
+name: lcv
+title: LinkML checklist validator metamodel
+description: |-
+  Shared shapes for project-specific review rubrics.
+
+  A project writes its own LinkML rubric schema. Its classes declare which LCV
+  shape they follow with `implements:` (for example `implements: [lcv:EvidencedCheck]`),
+  and its slots may declare which LCV slot they play the role of
+  (`implements: [lcv:verdict]`). A slot with the same name as an LCV slot plays
+  that role without declaring it. Projects do not need to import this schema.
+
+  Question metadata is attached to the slot that holds a check, as annotations:
+
+  - `lcv:question`: the requirement text shown to the agent filling the rubric
+  - `lcv:rationale`: why the requirement exists (often the failure it prevents)
+  - `lcv:severity`: one of critical, major, minor
+  - `lcv:check_kind`: deterministic (a command could decide it) or judgment
+  - `lcv:definition`: a link to the rule or guideline being enforced
+
+  Parametrized items (one entry per thing in the reviewed artifact) are
+  multivalued slots inlined as a dict, annotated with:
+
+  - `lcv:parametrize_over`: a path into the artifact, e.g. `existing_annotations[]`,
+    optionally filtered jq-style, e.g.
+    `existing_annotations[] | select(.review.action != "ACCEPT" or .evidence_type != "IEA")`
+  - `lcv:parametrize_key`: a key template, e.g. `{term.id}|{evidence_type}`
+
+  Paths on slots inside a parametrized entry are relative to that entry's item.
+
+  A CoverageCheck slot may carry `lcv:coverage_over`, a path to the values
+  that must each be examined or explained (e.g. `references[].id`).
+
+  A filled rubric is about one unit of work. On the rubric class,
+  `lcv:unit: files` makes that unit several files, exposed to paths as
+  `files[].path` and `files[].content`. The default, `file`, is one artifact.
+license: MIT
+prefixes:
+  linkml: https://w3id.org/linkml/
+  lcv: https://w3id.org/ai4curation/lcv/
+default_prefix: lcv
+default_range: string
+imports:
+  - linkml:types
+
+classes:
+  Rubric:
+    abstract: true
+    description: A filled-in review checklist about one artifact.
+    slots:
+      - status
+      - subject
+      - filled_by
+      - timestamp
+    rules:
+      - description: A completed rubric records who filled it and when.
+        preconditions:
+          slot_conditions:
+            status:
+              equals_string: completed
+        postconditions:
+          slot_conditions:
+            filled_by:
+              required: true
+            timestamp:
+              required: true
+
+  Check:
+    abstract: true
+    description: One answered rubric item. Every answer carries a reason.
+    slots:
+      - reason
+
+  BooleanCheck:
+    is_a: Check
+    abstract: true
+    description: >-
+      A requirement that is met (pass), not met (fail) or does not apply.
+      A fail must say what will be done about it.
+    slots:
+      - verdict
+      - remediation
+    rules:
+      - description: A failed check states its remediation.
+        preconditions:
+          slot_conditions:
+            verdict:
+              equals_string: fail
+        postconditions:
+          slot_conditions:
+            remediation:
+              required: true
+
+  EvidencedCheck:
+    is_a: BooleanCheck
+    abstract: true
+    description: A BooleanCheck whose verdict is backed by checkable receipts.
+    slots:
+      - evidence
+
+  ChoiceCheck:
+    is_a: Check
+    abstract: true
+    description: >-
+      An answer chosen from a project-defined enum. Projects narrow `answer`
+      to their enum with slot_usage or their own slot.
+    slots:
+      - answer
+
+  CoverageCheck:
+    is_a: Check
+    abstract: true
+    description: >-
+      Turns "were all X checked?" into lists: what was examined and what was
+      not, each omission with its own reason.
+    slots:
+      - examined
+      - not_examined
+
+  Evidence:
+    description: >-
+      A receipt someone else can check. Use one of the pairings: reference_id +
+      excerpt (a verbatim quote), file_path + line (and optionally excerpt),
+      command + output_digest, or entity_id + entity_label.
+    slots:
+      - reference_id
+      - excerpt
+      - file_path
+      - line
+      - command
+      - output_digest
+      - entity_id
+      - entity_label
+    any_of:
+      - slot_conditions:
+          reference_id:
+            required: true
+      - slot_conditions:
+          file_path:
+            required: true
+      - slot_conditions:
+          command:
+            required: true
+      - slot_conditions:
+          entity_id:
+            required: true
+    rules:
+      - description: A reference is cited with a verbatim excerpt.
+        preconditions:
+          slot_conditions:
+            reference_id:
+              value_presence: PRESENT
+        postconditions:
+          slot_conditions:
+            excerpt:
+              required: true
+      - description: A line number needs a file.
+        preconditions:
+          slot_conditions:
+            line:
+              value_presence: PRESENT
+        postconditions:
+          slot_conditions:
+            file_path:
+              required: true
+      - description: A command is reported with a digest of its output.
+        preconditions:
+          slot_conditions:
+            command:
+              value_presence: PRESENT
+        postconditions:
+          slot_conditions:
+            output_digest:
+              required: true
+      - description: An entity is cited with its label so the id can be sanity-checked.
+        preconditions:
+          slot_conditions:
+            entity_id:
+              value_presence: PRESENT
+        postconditions:
+          slot_conditions:
+            entity_label:
+              required: true
+
+  NotExamined:
+    description: Something in scope that was not examined, and why.
+    slots:
+      - item
+      - reason
+    slot_usage:
+      item:
+        required: true
+
+slots:
+  status:
+    description: Whether the rubric is still being filled or is done.
+    range: RubricStatus
+    required: true
+  subject:
+    description: The artifact reviewed (a path, URL or identifier).
+    required: true
+  filled_by:
+    description: The agent or person who filled in the rubric.
+  timestamp:
+    range: datetime
+    description: When the rubric was filled. Quote it in YAML.
+  reason:
+    required: true
+    description: Why the answer is what it is, specific to this artifact.
+  verdict:
+    description: Whether the requirement is met.
+    range: Verdict
+    required: true
+  remediation:
+    description: What will be done about a failed check.
+  evidence:
+    description: Receipts backing the verdict.
+    range: Evidence
+    multivalued: true
+    inlined_as_list: true
+  answer:
+    description: The chosen answer; projects narrow the range to their own enum.
+    required: true
+  examined:
+    multivalued: true
+    description: Identifiers of the items that were examined.
+  not_examined:
+    description: Items in scope that were not examined, each with a reason.
+    range: NotExamined
+    multivalued: true
+    inlined_as_list: true
+  item:
+    description: Identifier of an item that was not examined.
+  reference_id:
+    description: A citable reference (PMID:..., DOI:..., file:...).
+  excerpt:
+    description: Verbatim text copied from the reference or file.
+  file_path:
+    description: Path of a file, relative to the repository root.
+  line:
+    description: 1-based line number in file_path.
+    range: integer
+  command:
+    description: A command that anyone can rerun.
+  output_digest:
+    description: The relevant part of the command's output, or a hash of it.
+  entity_id:
+    description: Identifier of an entity (e.g. an ontology term).
+  entity_label:
+    description: The entity's label, as given by its source.
+
+enums:
+  Verdict:
+    description: >-
+      Requirement verdicts. Deliberately not yes/no, which YAML 1.1 reads as booleans.
+    permissible_values:
+      pass:
+        description: The requirement is met.
+      fail:
+        description: The requirement is not met.
+      not_applicable:
+        description: The requirement does not apply to this artifact.
+  RubricStatus:
+    description: Fill state of a rubric.
+    permissible_values:
+      in_progress: {}
+      completed: {}
+  Severity:
+    description: How much a failure of this check matters.
+    permissible_values:
+      critical: {}
+      major: {}
+      minor: {}
+  CheckKind:
+    description: How a check's verdict is reached.
+    permissible_values:
+      deterministic:
+        description: A command or script could decide the verdict.
+      judgment:
+        description: Deciding requires reading and judgment.

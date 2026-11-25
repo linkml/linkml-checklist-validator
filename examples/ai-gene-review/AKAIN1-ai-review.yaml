@@ -1,0 +1,179 @@
+# Trimmed from ai-gene-review genes/human/AKAIN1/AKAIN1-ai-review.yaml (4 of 5 annotations,
+# 4 of 7 references) as a sample artifact for the gene review rubric.
+id: P0CW23
+gene_symbol: AKAIN1
+product_type: PROTEIN
+status: COMPLETE
+taxon:
+  id: NCBITaxon:9606
+  label: Homo sapiens
+description: 'AKAIN1 (A-kinase anchor protein inhibitor 1, formerly C18orf42) is a 69-residue protein
+  expressed preferentially in neural tissue that binds the type II regulatory subunits of cAMP-dependent
+  protein kinase A, RIIalpha (PRKAR2A) and RIIbeta (PRKAR2B). Its RII-binding site is predicted to form
+  an amphipathic helix, the same structural element A-kinase anchoring proteins (AKAPs) use to dock onto
+  the dimerization/docking domain of the RII dimer. Unlike an AKAP, however, AKAIN1 has no targeting domain
+  to carry PKA anywhere: occupying the docking surface instead competes with AKAPs, and expression of
+  AKAIN1 blocks AKAP-mediated subcellular localization of PKA. It has therefore been proposed to act as
+  an endogenous disruptor of PKA-AKAP interactions, a naturally occurring counterpart to the synthetic
+  anchoring-disruptor peptides used experimentally. Endogenous AKAIN1 protein is translated and associates
+  with PKA subunits, but whether it displaces PKA from AKAPs at physiological levels, and what that does
+  in neurons, has not been established.'
+existing_annotations:
+- term:
+    id: GO:0005515
+    label: protein binding
+  evidence_type: IPI
+  original_reference_id: PMID:32296183
+  qualifier: enables
+  supporting_entities:
+  - UniProtKB:Q9HAT0
+  review:
+    summary: Generic protein binding with ROPN1 (ropporin-1A), from the HuRI binary interactome screen.
+      Removed as uninformative; the interaction itself is interesting and is raised as a question.
+    action: REMOVE
+    reason: 'This row records that AKAIN1 scored an interaction with ROPN1 (Q9HAT0) in HuRI [PMID:32296183
+      "Here we present a human ''all-by-all''"], a proteome-scale screen rather than a study of AKAIN1.
+      Per the project''s GO:0005515 policy the term is removed as uninformative - this is not a claim
+      that the interaction is false, and HuRI does not characterise it well enough to support a more specific
+      molecular function. It is worth flagging, though, because it may not be incidental: ROPN1 carries
+      a ropporin dimerization/docking domain (InterPro IPR047844), and ropporins are AKAP-associated proteins.
+      An amphipathic-helix PKA-RII binder hitting a docking-domain protein is the shape of interaction
+      AKAIN1 is known for. Recorded under suggested_questions rather than asserted.'
+    supported_by:
+    - reference_id: PMID:32296183
+      supporting_text: Here we present a human 'all-by-all'
+- term:
+    id: GO:0005829
+    label: cytosol
+  evidence_type: IEA
+  original_reference_id: GO_REF:0000107
+  qualifier: located_in
+  supporting_entities:
+  - UniProtKB:G3UWD5
+  - ensembl:ENSMUSP00000131134
+  review:
+    summary: Cytosol, by Ensembl Compara orthology from mouse Akain1, which carries this location by IDA
+      from the same paper.
+    action: ACCEPT
+    reason: 'AKAIN1 is a 69-residue protein with no signal peptide or transmembrane segment and binds
+      soluble PKA regulatory subunits, so a cytosolic location is unsurprising. The transfer is well grounded:
+      its source, mouse Akain1 (G3UWD5), is annotated to GO:0005829 by IDA from PMID:25653177, where endogenous
+      protein was tagged in a mouse line [PMID:25653177 "incorporate the FLAG tag into the C-terminus
+      of the endogenous C18orf42 protein in the mouse neural cell line Neuro2a."].'
+    supported_by:
+    - reference_id: PMID:25653177
+      supporting_text: incorporate the FLAG tag into the C-terminus of the endogenous C18orf42 protein
+        in the mouse neural cell line Neuro2a.
+- term:
+    id: GO:0008104
+    label: intracellular protein localization
+  evidence_type: IDA
+  original_reference_id: PMID:25653177
+  qualifier: involved_in
+  review:
+    summary: 'Intracellular protein localization. Accepted, deferring to the curator: the localization
+      in question is PKA''s, which AKAIN1 acts on by displacing it from AKAPs.'
+    action: ACCEPT
+    reason: 'The abstract describes AKAIN1 as acting on where PKA goes, by competing with AKAPs: [PMID:25653177
+      "that of C18orf42 could block the AKAP-mediated subcellular localization of PKA."]. So AKAIN1 does
+      participate in PKA''s intracellular localization, as a negative influence on it. The term carries
+      no direction, and I considered MODIFY to GO:1903828 negative regulation of protein localization.
+      I did not make that change, for a specific reason: the MGI curator reading the same paper for the
+      mouse ortholog kept this very term AND separately added GO:0031333 negative regulation of protein-containing
+      complex assembly (IDA) to capture the disruption. The full-text readers represent this as two statements,
+      not one, so collapsing them would overrule a curation choice I cannot see the basis for. The human-side
+      absence of GO:0031333 is recorded as a knowledge gap instead.'
+    supported_by:
+    - reference_id: PMID:25653177
+      supporting_text: that of C18orf42 could block the AKAP-mediated subcellular localization of PKA.
+    - reference_id: PMID:25653177
+      supporting_text: may be a novel PKA signaling gene that serves as an endogenous disruptor peptide
+        for PKA-AKAP interactions.
+- term:
+    id: GO:0051018
+    label: protein kinase A binding
+  evidence_type: IDA
+  original_reference_id: PMID:25653177
+  qualifier: enables
+  review:
+    summary: Protein kinase A binding, from the paper that characterised AKAIN1. Correct; the paper specifies
+      regulatory-subunit binding, for which GO has a more precise term.
+    action: MODIFY
+    reason: 'The binding is to the regulatory subunits specifically, and the paper says so in terms [PMID:25653177
+      "Immunoprecipitation and pull-down assays showed that C18orf42 binds specifically to the type II
+      regulatory subunits of PKA."]; UniProt records the same partners [file:genes/human/AKAIN1/AKAIN1-uniprot.txt
+      "specifically with RII-regulatory subunits of PKA (PRKAR2A and PRKAR2B)"]. GO has a term for exactly
+      that, GO:0034237 protein kinase A regulatory subunit binding, a direct child of GO:0051018 with
+      no children of its own. It is the term the closest functional analogues carry - AKAP1, AKAP5 and
+      AKAP11, all RII-binding amphipathic-helix proteins, are annotated to it - though not universally,
+      since AKAP7 carries only GO:0051018. This is a refinement in the direction the paper itself states,
+      not a dispute: GO:0051018 is true, just less specific than the evidence.'
+    proposed_replacement_terms:
+    - id: GO:0034237
+      label: protein kinase A regulatory subunit binding
+    supported_by:
+    - reference_id: PMID:25653177
+      supporting_text: Immunoprecipitation and pull-down assays showed that C18orf42 binds specifically
+        to the type II regulatory subunits of PKA.
+    - reference_id: file:genes/human/AKAIN1/AKAIN1-uniprot.txt
+      record_section:
+      - CC:SUBUNIT
+      supporting_text: specifically with RII-regulatory subunits of PKA (PRKAR2A and PRKAR2B)
+references:
+- id: GO_REF:0000107
+  title: Automatic transfer of experimentally verified manual GO annotation data to orthologs using Ensembl
+    Compara
+  findings: []
+- id: PMID:25653177
+  title: Hypothetical gene C18orf42 encodes a novel protein kinase A-binding protein.
+  findings:
+  - statement: AKAIN1 binds specifically the type II regulatory subunits of PKA.
+    supporting_text: Immunoprecipitation and pull-down assays showed that C18orf42 binds specifically
+      to the type II regulatory subunits of PKA.
+  - statement: Expressed AKAIN1 blocks AKAP-mediated subcellular localization of PKA.
+    supporting_text: that of C18orf42 could block the AKAP-mediated subcellular localization of PKA.
+  - statement: The authors propose it as an endogenous disruptor of PKA-AKAP interactions - a proposal,
+      not a demonstrated physiological role.
+    supporting_text: may be a novel PKA signaling gene that serves as an endogenous disruptor peptide
+      for PKA-AKAP interactions.
+  - statement: Expression is preferentially neural.
+    supporting_text: C18orf42 is expressed preferentially in neural tissues.
+  - statement: The endogenous-protein experiments used a FLAG knock-in in a mouse cell line, which is
+      why the mouse ortholog carries IDA annotations from this paper.
+    supporting_text: incorporate the FLAG tag into the C-terminus of the endogenous C18orf42 protein in
+      the mouse neural cell line Neuro2a.
+  reference_review:
+    relevance: HIGH
+    correctness: VERIFIED
+    review_notes: Cached record is abstract-only; every quote is from the abstract. The only functional
+      study of this gene - an independent PubMed search on AKAIN1 and C18orf42 found no other. Its endogenous-protein
+      work is in mouse Neuro2a cells, and its PKA-displacement result is from expression of the protein,
+      so the 'endogenous disruptor' framing is the authors' proposal rather than a demonstrated physiological
+      function.
+- id: PMID:32296183
+  title: A reference map of the human binary protein interactome.
+  findings:
+  - statement: HuRI is a proteome-scale binary interactome, the source of the generic protein-binding
+      row.
+    supporting_text: Here we present a human 'all-by-all'
+  reference_review:
+    relevance: LOW
+    correctness: VERIFIED
+    review_notes: Full text cached. Correctly cited, and the AKAIN1-ROPN1 pair it reports is mechanistically
+      suggestive, but as an unbiased screen it does not characterise the interaction.
+- id: file:genes/human/AKAIN1/AKAIN1-uniprot.txt
+  title: UniProtKB P0CW23 (AKAI1_HUMAN) flat file
+  findings:
+  - statement: UniProt records the binding partners as PRKAR2A and PRKAR2B.
+    record_section:
+    - CC:SUBUNIT
+    supporting_text: specifically with RII-regulatory subunits of PKA (PRKAR2A and PRKAR2B)
+  - statement: The RII-binding site is predicted, not shown, to form an amphipathic helix.
+    record_section:
+    - CC:DOMAIN
+    supporting_text: 'DOMAIN: The RII-alpha binding site, predicted to form an amphipathic'
+  reference_review:
+    relevance: HIGH
+    correctness: VERIFIED
+    review_notes: Machine-fetched UniProt record; its functional statements carry ECO:0000269 pointing
+      at PMID:25653177.

@@ -1,0 +1,11 @@
+# Run the LCV coverage check inside plain `linkml validate` (paths are relative
+# to the repository root):
+#   linkml validate --config examples/ai-gene-review/linkml-validate-config.yaml \
+#     examples/ai-gene-review/AKAIN1-rubric-pass.yaml
+schema: examples/ai-gene-review/gene_review_rubric.yaml
+target_class: GeneReviewRubric
+plugins:
+  JsonschemaValidationPlugin:
+    closed: true
+  linkml_checklist_validator.plugins.ChecklistCoveragePlugin:
+    artifact: examples/ai-gene-review/AKAIN1-ai-review.yaml

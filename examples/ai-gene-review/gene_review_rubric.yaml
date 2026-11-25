@@ -1,0 +1,303 @@
+id: https://w3id.org/ai4curation/lcv/examples/gene-review-rubric
+name: gene_review_rubric
+title: Gene review rubric
+description: >-
+  Rubric an agent fills in before submitting an ai-gene-review YAML file.
+  Items are drawn from recurring failures seen when reviewing gene reviews.
+  Self-contained: it follows the LCV shapes via `implements:` and does not import LCV.
+license: MIT
+prefixes:
+  linkml: https://w3id.org/linkml/
+  lcv: https://w3id.org/ai4curation/lcv/
+  grr: https://w3id.org/ai4curation/lcv/examples/gene-review-rubric/
+default_prefix: grr
+default_range: string
+imports:
+  - linkml:types
+
+classes:
+
+  GeneReviewRubric:
+    tree_root: true
+    implements:
+      - lcv:Rubric
+    description: The filled rubric for one gene review file.
+    rules:
+      - description: A completed rubric records who filled it and when.
+        preconditions:
+          slot_conditions:
+            status:
+              equals_string: completed
+        postconditions:
+          slot_conditions:
+            reviewer:
+              required: true
+            timestamp:
+              required: true
+    attributes:
+      status:
+        range: RubricStatus
+        required: true
+      review_file:
+        implements:
+          - lcv:subject
+        description: Path of the gene review YAML file being checked.
+        required: true
+      reviewer:
+        implements:
+          - lcv:filled_by
+        description: Agent or person who filled the rubric.
+      timestamp:
+        range: datetime
+      review_file_validates:
+        range: SourcedCheck
+        inlined: true
+        required: true
+        annotations:
+          lcv:question: The review file passes the project's schema and term validation.
+          lcv:rationale: Invalid files are rejected downstream; a passing run is the cheapest receipt.
+          lcv:severity: critical
+          lcv:check_kind: deterministic
+          lcv:definition: https://github.com/monarch-initiative/ai-gene-review/blob/main/CLAUDE.md
+      goa_empty_explained:
+        range: Check
+        inlined: true
+        required: true
+        annotations:
+          lcv:question: >-
+            If the GOA file has no annotations, the review says why (new or unreviewed
+            entry, obsolete accession, wrong taxon) instead of leaving the gap unexplained.
+          lcv:rationale: An empty existing_annotations list is ambiguous between "nothing to review" and "fetch failed".
+          lcv:severity: major
+          lcv:check_kind: judgment
+      curated_lines_weighed:
+        range: SourcedCheck
+        inlined: true
+        required: true
+        annotations:
+          lcv:question: >-
+            Curated UniProt lines (FUNCTION, SUBUNIT, SUBCELLULAR LOCATION) and curated
+            (non-IEA) GOA rows were read and weighed against the actions taken.
+          lcv:rationale: Reviews have removed curator-supported annotations without engaging with the curated record.
+          lcv:severity: major
+          lcv:check_kind: judgment
+      publications_checked:
+        range: PublicationCoverage
+        inlined: true
+        required: true
+        annotations:
+          lcv:question: Every reference cited in the review was examined, or its omission is explained.
+          lcv:rationale: '"I checked the publications" is not checkable; a list against the references section is.'
+          lcv:severity: major
+          lcv:check_kind: judgment
+          lcv:coverage_over: references[].id
+      literature_depth:
+        range: LiteratureDepthCheck
+        inlined: true
+        required: true
+        annotations:
+          lcv:question: The depth at which the cited literature was read.
+          lcv:rationale: Abstract-only reviews should be weighted differently from full-text ones.
+          lcv:severity: minor
+          lcv:check_kind: judgment
+      annotation_reviews:
+        range: AnnotationReview
+        multivalued: true
+        inlined: true
+        inlined_as_list: false
+        description: >-
+          One entry per existing annotation that needs judgment: everything except
+          IEA annotations the review ACCEPTs (REMOVE, MODIFY, NEW, other actions,
+          unreviewed, and non-IEA ACCEPT).
+        annotations:
+          lcv:parametrize_over: >-
+            existing_annotations[] | select(.review.action != "ACCEPT" or .evidence_type != "IEA")
+          lcv:parametrize_key: "{term.id}|{evidence_type}|{original_reference_id}"
+
+  AnnotationReview:
+    description: Checks on the review of one existing annotation.
+    attributes:
+      key:
+        identifier: true
+        description: '"{term.id}|{evidence_type}|{original_reference_id}" of the annotation.'
+      action_has_supporting_text:
+        range: SourcedCheck
+        inlined: true
+        required: true
+        annotations:
+          lcv:question: >-
+            The ACCEPT, MODIFY or REMOVE action is backed by at least one supported_by
+            entry whose supporting_text is a verbatim quote from the cited reference.
+          lcv:rationale: Unbacked actions cannot be audited.
+          lcv:severity: critical
+          lcv:check_kind: deterministic
+      supporting_text_not_title:
+        range: Check
+        inlined: true
+        required: true
+        annotations:
+          lcv:question: No supporting_text for this annotation is merely the title of the cited paper.
+          lcv:rationale: A title proves the paper exists, not that it supports the claim.
+          lcv:severity: major
+          lcv:check_kind: deterministic
+      action_matches_reason:
+        range: Check
+        inlined: true
+        required: true
+        annotations:
+          lcv:question: >-
+            The action does not contradict its own reason (e.g. a reason arguing the
+            annotation is wrong paired with ACCEPT).
+          lcv:rationale: Contradictory action/reason pairs are a recurring editing error.
+          lcv:severity: critical
+          lcv:check_kind: judgment
+
+  # Check classes are kept as leaves (no is_a between them): a range class
+  # with subclasses becomes a JSON Schema anyOf, and validation errors
+  # degrade to "not valid under any of the given schemas". Shared slots
+  # are declared once under `slots:` instead.
+  Check:
+    implements:
+      - lcv:BooleanCheck
+    description: A pass/fail/not_applicable requirement with a reason.
+    slots:
+      - verdict
+      - reason
+      - remediation
+    rules:
+      - description: A failed check states its remediation.
+        preconditions:
+          slot_conditions:
+            verdict:
+              equals_string: fail
+        postconditions:
+          slot_conditions:
+            remediation:
+              required: true
+
+  SourcedCheck:
+    implements:
+      - lcv:EvidencedCheck
+    description: A Check backed by receipts (verbatim quotes, file lines, commands).
+    slots:
+      - verdict
+      - reason
+      - remediation
+      - evidence
+    rules:
+      - description: A failed check states its remediation.
+        preconditions:
+          slot_conditions:
+            verdict:
+              equals_string: fail
+        postconditions:
+          slot_conditions:
+            remediation:
+              required: true
+
+  PublicationCoverage:
+    implements:
+      - lcv:CoverageCheck
+    slots:
+      - reason
+    attributes:
+      examined:
+        multivalued: true
+      not_examined:
+        range: NotExamined
+        multivalued: true
+        inlined_as_list: true
+
+  LiteratureDepthCheck:
+    implements:
+      - lcv:ChoiceCheck
+    attributes:
+      answer:
+        range: LiteratureDepth
+        required: true
+    slots:
+      - reason
+
+  NotExamined:
+    implements:
+      - lcv:NotExamined
+    attributes:
+      item:
+        required: true
+    slots:
+      - reason
+
+  Evidence:
+    implements:
+      - lcv:Evidence
+    description: A receipt; see the LCV Evidence class for the allowed pairings.
+    attributes:
+      reference_id: {}
+      excerpt: {}
+      file_path: {}
+      line:
+        range: integer
+      command: {}
+      output_digest: {}
+      entity_id: {}
+      entity_label: {}
+    any_of:
+      - slot_conditions:
+          reference_id:
+            required: true
+      - slot_conditions:
+          file_path:
+            required: true
+      - slot_conditions:
+          command:
+            required: true
+      - slot_conditions:
+          entity_id:
+            required: true
+    rules:
+      - preconditions:
+          slot_conditions:
+            reference_id:
+              value_presence: PRESENT
+        postconditions:
+          slot_conditions:
+            excerpt:
+              required: true
+      - preconditions:
+          slot_conditions:
+            command:
+              value_presence: PRESENT
+        postconditions:
+          slot_conditions:
+            output_digest:
+              required: true
+
+slots:
+  verdict:
+    range: Verdict
+    required: true
+  reason:
+    required: true
+    description: Why the answer is what it is, specific to this artifact.
+  remediation:
+    description: What will be done about a failed check.
+  evidence:
+    range: Evidence
+    multivalued: true
+    inlined_as_list: true
+
+enums:
+  Verdict:
+    permissible_values:
+      pass: {}
+      fail: {}
+      not_applicable: {}
+  RubricStatus:
+    permissible_values:
+      in_progress: {}
+      completed: {}
+  LiteratureDepth:
+    permissible_values:
+      abstract_only: {}
+      mixed: {}
+      full_text: {}
