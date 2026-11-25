@@ -1,4 +1,4 @@
-# A filled gene review rubric for AKAIN1-ai-review.yaml that fails `arr check`.
+# A filled gene review rubric for AKAIN1-ai-review.yaml that fails `lcv check`.
 # Deliberate failures, each a pattern seen in practice:
 #  - filled against a different version of the review: an entry for an annotation
 #    that is not in the file, and none for GO:0051018|IDA|PMID:25653177

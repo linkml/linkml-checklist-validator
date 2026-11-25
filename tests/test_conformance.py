@@ -1,15 +1,15 @@
 import pytest
 import yaml
 
-from agent_review_rubric.checks import conformance_errors
-from agent_review_rubric.rubric import RubricSchema, metamodel
+from linkml_checklist_validator.checks import conformance_errors
+from linkml_checklist_validator.rubric import RubricSchema, metamodel
 
 
 def test_metamodel_shapes():
-    arr = metamodel()
-    assert arr.class_ancestors("EvidencedCheck") == ["EvidencedCheck", "BooleanCheck", "Check"]
-    assert arr.induced_slot("reason", "CoverageCheck").required
-    assert set(arr.get_enum("Verdict").permissible_values) == {"pass", "fail", "not_applicable"}
+    lcv = metamodel()
+    assert lcv.class_ancestors("EvidencedCheck") == ["EvidencedCheck", "BooleanCheck", "Check"]
+    assert lcv.induced_slot("reason", "CoverageCheck").required
+    assert set(lcv.get_enum("Verdict").permissible_values) == {"pass", "fail", "not_applicable"}
 
 
 def _set(path, value):
@@ -40,34 +40,34 @@ ATTRS = RUBRIC + ["attributes"]
     "mutate,expected",
     [
         (
-            _set(RUBRIC + ["implements"], ["arr:Rubrik"]),
-            "unknown ARR class: arr:Rubrik (implemented by GeneReviewRubric)",
+            _set(RUBRIC + ["implements"], ["lcv:Rubrik"]),
+            "unknown LCV class: lcv:Rubrik (implemented by GeneReviewRubric)",
         ),
-        (_set(RUBRIC + ["implements"], []), "no class implements arr:Rubric"),
-        (_delete(["prefixes", "arr"]), "prefix: declare arr: https://w3id.org/ai4curation/arr/"),
+        (_set(RUBRIC + ["implements"], []), "no class implements lcv:Rubric"),
+        (_delete(["prefixes", "lcv"]), "prefix: declare lcv: https://w3id.org/ai4curation/lcv/"),
         (
-            _delete(ATTRS + ["goa_empty_explained", "annotations", "arr:question"]),
-            "no arr:question on check slot GeneReviewRubric.goa_empty_explained",
-        ),
-        (
-            _set(ATTRS + ["goa_empty_explained", "annotations", "arr:severity"], "huge"),
-            "arr:severity on GeneReviewRubric.goa_empty_explained must be one of",
+            _delete(ATTRS + ["goa_empty_explained", "annotations", "lcv:question"]),
+            "no lcv:question on check slot GeneReviewRubric.goa_empty_explained",
         ),
         (
-            _set(ATTRS + ["goa_empty_explained", "annotations", "arr:questoin"], "typo"),
-            "unknown annotation: arr:questoin on GeneReviewRubric.goa_empty_explained",
+            _set(ATTRS + ["goa_empty_explained", "annotations", "lcv:severity"], "huge"),
+            "lcv:severity on GeneReviewRubric.goa_empty_explained must be one of",
         ),
         (
-            _set(ATTRS + ["review_file", "implements"], ["arr:subjekt"]),
-            "unknown ARR slot: arr:subjekt (implemented by GeneReviewRubric.review_file)",
+            _set(ATTRS + ["goa_empty_explained", "annotations", "lcv:questoin"], "typo"),
+            "unknown annotation: lcv:questoin on GeneReviewRubric.goa_empty_explained",
+        ),
+        (
+            _set(ATTRS + ["review_file", "implements"], ["lcv:subjekt"]),
+            "unknown LCV slot: lcv:subjekt (implemented by GeneReviewRubric.review_file)",
         ),
         (
             _set(["slots", "reason", "required"], False),
-            "Check.reason plays arr:reason and must be required",
+            "Check.reason plays lcv:reason and must be required",
         ),
         (
             _delete(["classes", "Check", "slots", 2]),
-            "Check implements arr:BooleanCheck but has no slot for arr:remediation",
+            "Check implements lcv:BooleanCheck but has no slot for lcv:remediation",
         ),
         (
             _set(["enums", "Verdict", "permissible_values"], {"yes": {}, "no": {}}),
@@ -78,14 +78,14 @@ ATTRS = RUBRIC + ["attributes"]
             "GeneReviewRubric.annotation_reviews is parametrized: make it multivalued",
         ),
         (
-            _delete(ATTRS + ["annotation_reviews", "annotations", "arr:parametrize_key"]),
-            "arr:parametrize_over on GeneReviewRubric.annotation_reviews needs arr:parametrize_key",
+            _delete(ATTRS + ["annotation_reviews", "annotations", "lcv:parametrize_key"]),
+            "lcv:parametrize_over on GeneReviewRubric.annotation_reviews needs lcv:parametrize_key",
         ),
         (
             _set(
-                ATTRS + ["literature_depth", "annotations", "arr:coverage_over"], "references[*].id"
+                ATTRS + ["literature_depth", "annotations", "lcv:coverage_over"], "references[].id"
             ),
-            "arr:coverage_over on GeneReviewRubric.literature_depth needs a range implementing",
+            "lcv:coverage_over on GeneReviewRubric.literature_depth needs a range implementing",
         ),
     ],
 )

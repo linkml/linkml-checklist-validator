@@ -1,15 +1,15 @@
-id: https://w3id.org/ai4curation/arr/examples/gene-review-rubric
+id: https://w3id.org/ai4curation/lcv/examples/gene-review-rubric
 name: gene_review_rubric
 title: Gene review rubric
 description: >-
   Rubric an agent fills in before submitting an ai-gene-review YAML file.
   Items are drawn from recurring failures seen when reviewing gene reviews.
-  Self-contained: it follows the ARR shapes via `implements:` and does not import ARR.
+  Self-contained: it follows the LCV shapes via `implements:` and does not import LCV.
 license: MIT
 prefixes:
   linkml: https://w3id.org/linkml/
-  arr: https://w3id.org/ai4curation/arr/
-  grr: https://w3id.org/ai4curation/arr/examples/gene-review-rubric/
+  lcv: https://w3id.org/ai4curation/lcv/
+  grr: https://w3id.org/ai4curation/lcv/examples/gene-review-rubric/
 default_prefix: grr
 default_range: string
 imports:
@@ -20,7 +20,7 @@ classes:
   GeneReviewRubric:
     tree_root: true
     implements:
-      - arr:Rubric
+      - lcv:Rubric
     description: The filled rubric for one gene review file.
     rules:
       - description: A completed rubric records who filled it and when.
@@ -40,12 +40,12 @@ classes:
         required: true
       review_file:
         implements:
-          - arr:subject
+          - lcv:subject
         description: Path of the gene review YAML file being checked.
         required: true
       reviewer:
         implements:
-          - arr:filled_by
+          - lcv:filled_by
         description: Agent or person who filled the rubric.
       timestamp:
         range: datetime
@@ -54,52 +54,52 @@ classes:
         inlined: true
         required: true
         annotations:
-          arr:question: The review file passes the project's schema and term validation.
-          arr:rationale: Invalid files are rejected downstream; a passing run is the cheapest receipt.
-          arr:severity: critical
-          arr:check_kind: deterministic
-          arr:definition: https://github.com/monarch-initiative/ai-gene-review/blob/main/CLAUDE.md
+          lcv:question: The review file passes the project's schema and term validation.
+          lcv:rationale: Invalid files are rejected downstream; a passing run is the cheapest receipt.
+          lcv:severity: critical
+          lcv:check_kind: deterministic
+          lcv:definition: https://github.com/monarch-initiative/ai-gene-review/blob/main/CLAUDE.md
       goa_empty_explained:
         range: Check
         inlined: true
         required: true
         annotations:
-          arr:question: >-
+          lcv:question: >-
             If the GOA file has no annotations, the review says why (new or unreviewed
             entry, obsolete accession, wrong taxon) instead of leaving the gap unexplained.
-          arr:rationale: An empty existing_annotations list is ambiguous between "nothing to review" and "fetch failed".
-          arr:severity: major
-          arr:check_kind: judgment
+          lcv:rationale: An empty existing_annotations list is ambiguous between "nothing to review" and "fetch failed".
+          lcv:severity: major
+          lcv:check_kind: judgment
       curated_lines_weighed:
         range: SourcedCheck
         inlined: true
         required: true
         annotations:
-          arr:question: >-
+          lcv:question: >-
             Curated UniProt lines (FUNCTION, SUBUNIT, SUBCELLULAR LOCATION) and curated
             (non-IEA) GOA rows were read and weighed against the actions taken.
-          arr:rationale: Reviews have removed curator-supported annotations without engaging with the curated record.
-          arr:severity: major
-          arr:check_kind: judgment
+          lcv:rationale: Reviews have removed curator-supported annotations without engaging with the curated record.
+          lcv:severity: major
+          lcv:check_kind: judgment
       publications_checked:
         range: PublicationCoverage
         inlined: true
         required: true
         annotations:
-          arr:question: Every reference cited in the review was examined, or its omission is explained.
-          arr:rationale: '"I checked the publications" is not checkable; a list against the references section is.'
-          arr:severity: major
-          arr:check_kind: judgment
-          arr:coverage_over: references[*].id
+          lcv:question: Every reference cited in the review was examined, or its omission is explained.
+          lcv:rationale: '"I checked the publications" is not checkable; a list against the references section is.'
+          lcv:severity: major
+          lcv:check_kind: judgment
+          lcv:coverage_over: references[].id
       literature_depth:
         range: LiteratureDepthCheck
         inlined: true
         required: true
         annotations:
-          arr:question: The depth at which the cited literature was read.
-          arr:rationale: Abstract-only reviews should be weighted differently from full-text ones.
-          arr:severity: minor
-          arr:check_kind: judgment
+          lcv:question: The depth at which the cited literature was read.
+          lcv:rationale: Abstract-only reviews should be weighted differently from full-text ones.
+          lcv:severity: minor
+          lcv:check_kind: judgment
       annotation_reviews:
         range: AnnotationReview
         multivalued: true
@@ -107,8 +107,8 @@ classes:
         inlined_as_list: false
         description: One entry per existing annotation in the review file.
         annotations:
-          arr:parametrize_over: existing_annotations[*]
-          arr:parametrize_key: "{term.id}|{evidence_type}|{original_reference_id}"
+          lcv:parametrize_over: existing_annotations[]
+          lcv:parametrize_key: "{term.id}|{evidence_type}|{original_reference_id}"
 
   AnnotationReview:
     description: Checks on the review of one existing annotation.
@@ -121,32 +121,32 @@ classes:
         inlined: true
         required: true
         annotations:
-          arr:question: >-
+          lcv:question: >-
             The ACCEPT, MODIFY or REMOVE action is backed by at least one supported_by
             entry whose supporting_text is a verbatim quote from the cited reference.
-          arr:rationale: Unbacked actions cannot be audited.
-          arr:severity: critical
-          arr:check_kind: deterministic
+          lcv:rationale: Unbacked actions cannot be audited.
+          lcv:severity: critical
+          lcv:check_kind: deterministic
       supporting_text_not_title:
         range: Check
         inlined: true
         required: true
         annotations:
-          arr:question: No supporting_text for this annotation is merely the title of the cited paper.
-          arr:rationale: A title proves the paper exists, not that it supports the claim.
-          arr:severity: major
-          arr:check_kind: deterministic
+          lcv:question: No supporting_text for this annotation is merely the title of the cited paper.
+          lcv:rationale: A title proves the paper exists, not that it supports the claim.
+          lcv:severity: major
+          lcv:check_kind: deterministic
       action_matches_reason:
         range: Check
         inlined: true
         required: true
         annotations:
-          arr:question: >-
+          lcv:question: >-
             The action does not contradict its own reason (e.g. a reason arguing the
             annotation is wrong paired with ACCEPT).
-          arr:rationale: Contradictory action/reason pairs are a recurring editing error.
-          arr:severity: critical
-          arr:check_kind: judgment
+          lcv:rationale: Contradictory action/reason pairs are a recurring editing error.
+          lcv:severity: critical
+          lcv:check_kind: judgment
 
   # Check classes are kept as leaves (no is_a between them): a range class
   # with subclasses becomes a JSON Schema anyOf, and validation errors
@@ -154,7 +154,7 @@ classes:
   # are declared once under `slots:` instead.
   Check:
     implements:
-      - arr:BooleanCheck
+      - lcv:BooleanCheck
     description: A pass/fail/not_applicable requirement with a reason.
     slots:
       - verdict
@@ -173,7 +173,7 @@ classes:
 
   SourcedCheck:
     implements:
-      - arr:EvidencedCheck
+      - lcv:EvidencedCheck
     description: A Check backed by receipts (verbatim quotes, file lines, commands).
     slots:
       - verdict
@@ -193,7 +193,7 @@ classes:
 
   PublicationCoverage:
     implements:
-      - arr:CoverageCheck
+      - lcv:CoverageCheck
     slots:
       - reason
     attributes:
@@ -206,7 +206,7 @@ classes:
 
   LiteratureDepthCheck:
     implements:
-      - arr:ChoiceCheck
+      - lcv:ChoiceCheck
     attributes:
       answer:
         range: LiteratureDepth
@@ -216,7 +216,7 @@ classes:
 
   NotExamined:
     implements:
-      - arr:NotExamined
+      - lcv:NotExamined
     attributes:
       item:
         required: true
@@ -225,8 +225,8 @@ classes:
 
   Evidence:
     implements:
-      - arr:Evidence
-    description: A receipt; see the ARR Evidence class for the allowed pairings.
+      - lcv:Evidence
+    description: A receipt; see the LCV Evidence class for the allowed pairings.
     attributes:
       reference_id: {}
       excerpt: {}

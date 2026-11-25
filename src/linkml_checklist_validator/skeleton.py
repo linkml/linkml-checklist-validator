@@ -2,9 +2,9 @@
 
 Every check gets a blank verdict (or answer) and reason, and every
 parametrized slot gets one entry per key computed from the artifact. Each
-check is preceded by a comment carrying its ``arr:question``.
+check is preceded by a comment carrying its ``lcv:question``.
 
->>> from agent_review_rubric.rubric import EXAMPLE_SCHEMA, RubricSchema
+>>> from linkml_checklist_validator.rubric import EXAMPLE_SCHEMA, RubricSchema
 >>> artifact = {"existing_annotations": [
 ...     {"term": {"id": "GO:0005515"}, "evidence_type": "IPI", "original_reference_id": "PMID:1"}]}
 >>> sk = skeleton(RubricSchema(EXAMPLE_SCHEMA), artifact, "x.yaml")
@@ -25,14 +25,14 @@ from typing import Any
 from ruamel.yaml import YAML
 from ruamel.yaml.comments import CommentedMap
 
-from agent_review_rubric.paths import artifact_keys
-from agent_review_rubric.rubric import RubricSchema, annotations
+from linkml_checklist_validator.paths import artifact_keys
+from linkml_checklist_validator.rubric import RubricSchema, annotations
 
-#: ARR roles left blank for the agent to fill.
+#: LCV roles left blank for the agent to fill.
 BLANK_ROLES = {"verdict", "answer", "reason", "filled_by"}
-#: ARR roles that start as empty lists.
+#: LCV roles that start as empty lists.
 LIST_ROLES = {"evidence", "examined", "not_examined"}
-#: ARR roles that are only filled when needed.
+#: LCV roles that are only filled when needed.
 OPTIONAL_ROLES = {"remediation"}
 #: Order in which a check's fields are written; other fields come last.
 ROLE_ORDER = ["verdict", "answer", "reason", "evidence", "examined", "not_examined"]

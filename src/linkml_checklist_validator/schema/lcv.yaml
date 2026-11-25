@@ -1,36 +1,36 @@
-id: https://w3id.org/ai4curation/arr
-name: arr
-title: Agent Review Rubric metamodel
+id: https://w3id.org/ai4curation/lcv
+name: lcv
+title: LinkML checklist validator metamodel
 description: |-
   Shared shapes for project-specific review rubrics.
 
-  A project writes its own LinkML rubric schema. Its classes declare which ARR
-  shape they follow with `implements:` (for example `implements: [arr:EvidencedCheck]`),
-  and its slots may declare which ARR slot they play the role of
-  (`implements: [arr:verdict]`). A slot with the same name as an ARR slot plays
+  A project writes its own LinkML rubric schema. Its classes declare which LCV
+  shape they follow with `implements:` (for example `implements: [lcv:EvidencedCheck]`),
+  and its slots may declare which LCV slot they play the role of
+  (`implements: [lcv:verdict]`). A slot with the same name as an LCV slot plays
   that role without declaring it. Projects do not need to import this schema.
 
   Question metadata is attached to the slot that holds a check, as annotations:
 
-  - `arr:question`: the requirement text shown to the agent filling the rubric
-  - `arr:rationale`: why the requirement exists (often the failure it prevents)
-  - `arr:severity`: one of critical, major, minor
-  - `arr:check_kind`: deterministic (a command could decide it) or judgment
-  - `arr:definition`: a link to the rule or guideline being enforced
+  - `lcv:question`: the requirement text shown to the agent filling the rubric
+  - `lcv:rationale`: why the requirement exists (often the failure it prevents)
+  - `lcv:severity`: one of critical, major, minor
+  - `lcv:check_kind`: deterministic (a command could decide it) or judgment
+  - `lcv:definition`: a link to the rule or guideline being enforced
 
   Parametrized items (one entry per thing in the reviewed artifact) are
   multivalued slots inlined as a dict, annotated with:
 
-  - `arr:parametrize_over`: a path into the artifact, e.g. `existing_annotations[*]`
-  - `arr:parametrize_key`: a key template, e.g. `{term.id}|{evidence_type}`
+  - `lcv:parametrize_over`: a path into the artifact, e.g. `existing_annotations[]`
+  - `lcv:parametrize_key`: a key template, e.g. `{term.id}|{evidence_type}`
 
-  A CoverageCheck slot may carry `arr:coverage_over`, a path to the values
-  that must each be examined or explained (e.g. `references[*].id`).
+  A CoverageCheck slot may carry `lcv:coverage_over`, a path to the values
+  that must each be examined or explained (e.g. `references[].id`).
 license: MIT
 prefixes:
   linkml: https://w3id.org/linkml/
-  arr: https://w3id.org/ai4curation/arr/
-default_prefix: arr
+  lcv: https://w3id.org/ai4curation/lcv/
+default_prefix: lcv
 default_range: string
 imports:
   - linkml:types

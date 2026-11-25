@@ -1,36 +1,37 @@
 """Paths into an artifact, and key templates for parametrized rubric items.
 
-A path is a dot-separated list of field names; a field followed by ``[*]``
-fans out over a list.
+A path is a dot-separated list of field names; a field followed by ``[]``
+fans out over a list. This is the jq-style notation linkml-data-qc uses for
+its aggregated paths (e.g. ``phenotypes[].phenotype_term.term``).
 
 >>> doc = {"refs": [{"id": "PMID:1"}, {"id": "PMID:2"}], "gene": {"id": "P1"}}
->>> select(doc, "refs[*].id")
+>>> select(doc, "refs[].id")
 ['PMID:1', 'PMID:2']
 >>> select(doc, "gene.id")
 ['P1']
->>> select(doc, "refs[*]")
+>>> select(doc, "refs[]")
 [{'id': 'PMID:1'}, {'id': 'PMID:2'}]
 
 A missing or null field yields nothing rather than an error, so an artifact
 with no annotations simply has no keys:
 
->>> select({"refs": None}, "refs[*].id")
+>>> select({"refs": None}, "refs[].id")
 []
->>> select({}, "refs[*].id")
+>>> select({}, "refs[].id")
 []
 """
 
 import re
 from typing import Any
 
-_SEGMENT = re.compile(r"^(?P<name>[A-Za-z_][A-Za-z0-9_]*)(?P<star>\[\*\])?$")
+_SEGMENT = re.compile(r"^(?P<name>[A-Za-z_][A-Za-z0-9_]*)(?P<lst>\[\])?$")
 _FIELD = re.compile(r"\{([^{}]+)\}")
 
 
 def select(data: Any, path: str) -> list[Any]:
     """Return the values that ``path`` reaches in ``data``.
 
-    >>> select({"a": [{"b": [1, 2]}, {"b": [3]}]}, "a[*].b[*]")
+    >>> select({"a": [{"b": [1, 2]}, {"b": [3]}]}, "a[].b[]")
     [1, 2, 3]
     >>> select({"a": 1}, "a[")
     Traceback (most recent call last):
@@ -44,7 +45,7 @@ def select(data: Any, path: str) -> list[Any]:
             raise ValueError(f"bad path segment {segment!r} in {path!r}")
         name = m.group("name")
         nxt = [v[name] for v in values if isinstance(v, dict) and v.get(name) is not None]
-        if m.group("star"):
+        if m.group("lst"):
             nxt = [item for v in nxt for item in v]
         values = nxt
     return values
@@ -78,7 +79,7 @@ def artifact_keys(artifact: Any, over: str, key_template: str) -> list[str]:
     """Keys for every item that ``over`` selects, in artifact order.
 
     >>> doc = {"anns": [{"t": "GO:1", "e": "IDA"}, {"t": "GO:2", "e": "IEA"}]}
-    >>> artifact_keys(doc, "anns[*]", "{t}|{e}")
+    >>> artifact_keys(doc, "anns[]", "{t}|{e}")
     ['GO:1|IDA', 'GO:2|IEA']
     """
     return [render_key(key_template, item) for item in select(artifact, over)]

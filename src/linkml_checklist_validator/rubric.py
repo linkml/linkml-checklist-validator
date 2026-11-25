@@ -1,8 +1,8 @@
-"""A project rubric schema, read through the ARR metamodel.
+"""A project rubric schema, read through the LCV metamodel.
 
-Project classes say which ARR shape they follow with ``implements:``; project
-slots play an ARR role either by having the ARR slot's name or by declaring
-``implements: [arr:<slot>]``.
+Project classes say which LCV shape they follow with ``implements:``; project
+slots play an LCV role either by having the LCV slot's name or by declaring
+``implements: [lcv:<slot>]``.
 
 >>> rs = RubricSchema(EXAMPLE_SCHEMA)
 >>> rs.rubric_class()
@@ -25,15 +25,15 @@ from pathlib import Path
 
 from jsonasobj2 import items
 from linkml_runtime import SchemaView
-from linkml_runtime.linkml_model import SlotDefinition
+from linkml_runtime.linkml_model import SchemaDefinition, SlotDefinition
 
-ARR_NS = "https://w3id.org/ai4curation/arr/"
-METAMODEL = Path(str(files("agent_review_rubric") / "schema" / "arr.yaml"))
+LCV_NS = "https://w3id.org/ai4curation/lcv/"
+METAMODEL = Path(str(files("linkml_checklist_validator") / "schema" / "lcv.yaml"))
 EXAMPLE_SCHEMA = (
     Path(__file__).parents[2] / "examples" / "ai-gene-review" / "gene_review_rubric.yaml"
 )
 
-#: Annotation tags (without the ``arr:`` prefix) that ARR understands.
+#: Annotation tags (without the ``lcv:`` prefix) that LCV understands.
 ANNOTATION_TAGS = {
     "question",
     "rationale",
@@ -48,7 +48,7 @@ ANNOTATION_TAGS = {
 
 @cache
 def metamodel() -> SchemaView:
-    """The ARR metamodel.
+    """The LCV metamodel.
 
     >>> metamodel().get_class("EvidencedCheck").is_a
     'BooleanCheck'
@@ -57,47 +57,56 @@ def metamodel() -> SchemaView:
 
 
 def annotations(slot: SlotDefinition) -> dict[str, str]:
-    """ARR annotations on a slot, keyed by tag without the ``arr:`` prefix.
+    """LCV annotations on a slot, keyed by tag without the ``lcv:`` prefix.
 
     >>> rs = RubricSchema(EXAMPLE_SCHEMA)
     >>> annotations(rs.slot("GeneReviewRubric", "literature_depth"))["severity"]
     'minor'
     """
     return {
-        tag.removeprefix("arr:"): str(a.value)
+        tag.removeprefix("lcv:"): str(a.value)
         for tag, a in items(slot.annotations)
-        if tag.startswith("arr:")
+        if tag.startswith("lcv:")
     }
 
 
 class RubricSchema:
-    """A project rubric schema plus the ARR metamodel it follows."""
+    """A project rubric schema plus the LCV metamodel it follows."""
 
-    def __init__(self, path: Path | str):
-        self.path = Path(path)
-        self.sv = SchemaView(str(self.path))
-        self.arr = metamodel()
+    def __init__(self, schema: Path | str | SchemaView):
+        """Wrap a rubric schema given as a path or an existing SchemaView.
 
-    def arr_name(self, curie: str) -> str | None:
-        """Local name of an ``arr:`` reference, or None if it is not one.
+        ``source`` is what LinkML validation is given: the path when there is
+        one (so relative imports resolve), else the schema itself.
+        """
+        if isinstance(schema, SchemaView):
+            self.sv = schema
+            self.source: Path | SchemaDefinition = schema.schema
+        else:
+            self.sv = SchemaView(str(schema))
+            self.source = Path(schema)
+        self.lcv = metamodel()
+
+    def lcv_name(self, curie: str) -> str | None:
+        """Local name of an ``lcv:`` reference, or None if it is not one.
 
         >>> rs = RubricSchema(EXAMPLE_SCHEMA)
-        >>> rs.arr_name("arr:Rubric")
+        >>> rs.lcv_name("lcv:Rubric")
         'Rubric'
-        >>> rs.arr_name("linkml:Any") is None
+        >>> rs.lcv_name("linkml:Any") is None
         True
         """
         uri = self.sv.expand_curie(curie)
-        return uri.removeprefix(ARR_NS) if uri.startswith(ARR_NS) else None
+        return uri.removeprefix(LCV_NS) if uri.startswith(LCV_NS) else None
 
     def shapes(self, cls: str) -> set[str]:
-        """ARR classes that ``cls`` follows, through implements on it or its ancestors."""
+        """LCV classes that ``cls`` follows, through implements on it or its ancestors."""
         found = set()
         for ancestor in self.sv.class_ancestors(cls):
             for target in self.sv.get_class(ancestor).implements:
-                name = self.arr_name(target)
-                if name is not None and name in self.arr.all_classes():
-                    found.update(self.arr.class_ancestors(name))
+                name = self.lcv_name(target)
+                if name is not None and name in self.lcv.all_classes():
+                    found.update(self.lcv.class_ancestors(name))
         return found
 
     def is_check(self, cls: str | None) -> bool:
@@ -110,15 +119,15 @@ class RubricSchema:
         return self.sv.induced_slot(slot_name, cls)
 
     def role(self, slot: SlotDefinition) -> str | None:
-        """The ARR slot this slot plays the role of, if any."""
+        """The LCV slot this slot plays the role of, if any."""
         for target in slot.implements:
-            name = self.arr_name(target)
+            name = self.lcv_name(target)
             if name is not None:
                 return name
-        return slot.name if slot.name in self.arr.all_slots() else None
+        return slot.name if slot.name in self.lcv.all_slots() else None
 
     def roles(self, cls: str) -> dict[str, str]:
-        """Map of ARR role to the project slot name playing it in ``cls``."""
+        """Map of LCV role to the project slot name playing it in ``cls``."""
         return {self.role(s): s.name for s in self.slots(cls) if self.role(s) is not None}
 
     def kind(self, cls: str, slot_name: str) -> str:
@@ -138,13 +147,13 @@ class RubricSchema:
         return "field"
 
     def rubric_class(self) -> str:
-        """The class implementing ``arr:Rubric``; a tree_root wins if there are several."""
+        """The class implementing ``lcv:Rubric``; a tree_root wins if there are several."""
         candidates = [
             c.name
             for c in self.sv.all_classes().values()
             if not c.abstract and "Rubric" in self.shapes(c.name)
         ]
         if not candidates:
-            raise ValueError(f"no class in {self.path} implements arr:Rubric")
+            raise ValueError(f"no class in {self.sv.schema.name} implements lcv:Rubric")
         roots = [c for c in candidates if self.sv.get_class(c).tree_root]
         return (roots or candidates)[0]

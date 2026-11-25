@@ -1,25 +1,29 @@
-# agent-review-rubric (ARR)
+# linkml-checklist-validator (LCV)
 
-Review rubrics that agents fill in before submitting work. Every answer carries
+Part of the LinkML validator family, alongside
+[linkml-term-validator](https://github.com/linkml/linkml-term-validator) and
+[linkml-reference-validator](https://github.com/linkml/linkml-reference-validator).
+It checks review rubrics that agents fill in before submitting work. Every answer carries
 a reason and, where it matters, a checkable receipt: a verbatim quote, a file
 and line, a command and its output, or an id with its label.
 
-Each project writes its own rubric as a LinkML schema. ARR provides:
+Each project writes its own rubric as a LinkML schema. LCV provides:
 
-- a metamodel, [`arr.yaml`](src/agent_review_rubric/schema/arr.yaml), of shapes
+- a metamodel, [`lcv.yaml`](src/linkml_checklist_validator/schema/lcv.yaml), of shapes
   that rubric classes `implements:`: Rubric, BooleanCheck, EvidencedCheck,
   ChoiceCheck and CoverageCheck, plus Evidence;
-- `arr skeleton`, which writes a fill-in rubric for one artifact, with one entry
+- `lcv skeleton`, which writes a fill-in rubric for one artifact, with one entry
   per parametrized item;
-- `arr check`, which checks coverage against the artifact, then runs `linkml
-  validate`, then checks that the schema conforms to ARR;
+- `lcv check`, which checks coverage against the artifact, then runs `linkml
+  validate`, then checks that the schema conforms to LCV;
+- `ChecklistCoveragePlugin`, the coverage check as a `linkml validate` plugin;
 - skills for agents: [write-rubric](.claude/skills/write-rubric/SKILL.md) and
   [fill-rubric](.claude/skills/fill-rubric/SKILL.md).
 
 ## Install
 
 ```bash
-uv add git+https://github.com/ai4curation/agent-review-rubric   # or, in this repo: uv sync
+uv add git+https://github.com/ai4curation/linkml-checklist-validator   # or, in this repo: uv sync
 ```
 
 ## Worked example: gene reviews
@@ -44,15 +48,15 @@ annotation_reviews:
   inlined: true
   inlined_as_list: false
   annotations:
-    arr:parametrize_over: existing_annotations[*]
-    arr:parametrize_key: "{term.id}|{evidence_type}|{original_reference_id}"
+    lcv:parametrize_over: existing_annotations[]
+    lcv:parametrize_key: "{term.id}|{evidence_type}|{original_reference_id}"
 ```
 
 Generate the skeleton:
 
 ```bash
 cd examples/ai-gene-review
-arr skeleton gene_review_rubric.yaml AKAIN1-ai-review.yaml -o rubric.yaml
+lcv skeleton gene_review_rubric.yaml AKAIN1-ai-review.yaml -o rubric.yaml
 ```
 
 ```yaml
@@ -85,7 +89,7 @@ The agent fills in the rubric (see [`AKAIN1-rubric-pass.yaml`](examples/ai-gene-
 Then checks it:
 
 ```console
-$ arr check gene_review_rubric.yaml AKAIN1-rubric-fail.yaml AKAIN1-ai-review.yaml
+$ lcv check gene_review_rubric.yaml AKAIN1-rubric-fail.yaml AKAIN1-ai-review.yaml
 missing: PMID:32296183 [publications_checked]
 missing: GO:0051018|IDA|PMID:25653177 [annotation_reviews]
 unexpected: GO:0051018|IEA|GO_REF:0000120 [annotation_reviews]
@@ -96,16 +100,39 @@ invalid: 'reviewer' is a required property in /
 FAIL (coverage: 3, validation: 4, conformance: 0)
 ```
 
-The exit status is non-zero on any failure, so `arr check` can gate a PR.
+The exit status is non-zero on any failure, so `lcv check` can gate a PR.
+
+### As a `linkml validate` plugin
+
+Like the term and reference validators, the coverage check also runs inside
+plain `linkml validate`
+(see [`linkml-validate-config.yaml`](examples/ai-gene-review/linkml-validate-config.yaml)):
+
+```yaml
+schema: examples/ai-gene-review/gene_review_rubric.yaml
+target_class: GeneReviewRubric
+plugins:
+  JsonschemaValidationPlugin:
+    closed: true
+  linkml_checklist_validator.plugins.ChecklistCoveragePlugin:
+    artifact: examples/ai-gene-review/AKAIN1-ai-review.yaml  # default: the rubric's subject
+```
+
+```bash
+linkml validate --config examples/ai-gene-review/linkml-validate-config.yaml \
+  examples/ai-gene-review/AKAIN1-rubric-pass.yaml
+```
+
+`lcv check` adds the conformance stage on top of this.
 
 ## Docs
 
 - [Design](docs/design.md): the shapes, why there is one schema per rubric, and
   decisions made along the way (such as `pass|fail|not_applicable` rather than
   yes/no).
-- [Prior art](docs/prior-art.md): how ARR maps onto FHIR
+- [Prior art](docs/prior-art.md): how LCV maps onto FHIR
   Questionnaire/QuestionnaireResponse, reporting guidelines (CONSORT, ARRIVE,
-  PRISMA) and receipts.
+  PRISMA), receipts, and how LCV relates to linkml-data-qc.
 
 ## Development
 

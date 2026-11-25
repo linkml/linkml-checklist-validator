@@ -1,4 +1,4 @@
-"""The ``arr`` command: ``arr skeleton`` and ``arr check``."""
+"""The ``lcv`` command: ``lcv skeleton`` and ``lcv check``."""
 
 from pathlib import Path
 from typing import Annotated
@@ -6,12 +6,12 @@ from typing import Annotated
 import typer
 import yaml
 
-from agent_review_rubric.checks import conformance_errors, coverage_errors, validation_errors
-from agent_review_rubric.rubric import RubricSchema
-from agent_review_rubric.skeleton import dump, skeleton
+from linkml_checklist_validator.checks import conformance_errors, coverage_errors, validation_errors
+from linkml_checklist_validator.rubric import RubricSchema
+from linkml_checklist_validator.skeleton import dump, skeleton
 
 app = typer.Typer(
-    help="Agent review rubrics: fill-in skeletons and checks for LinkML rubric schemas.",
+    help="LinkML checklist validator: fill-in skeletons and checks for review rubrics.",
     no_args_is_help=True,
 )
 
@@ -53,7 +53,7 @@ def check(
     filled: FilledArg,
     artifact: ArtifactArg,
 ):
-    """Check a filled rubric: coverage, then linkml validate, then ARR conformance."""
+    """Check a filled rubric: coverage, then linkml validate, then LCV conformance."""
     rs = RubricSchema(rubric_schema)
     data = _load(filled)
     stages = {

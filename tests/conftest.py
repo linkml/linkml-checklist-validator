@@ -3,7 +3,7 @@ from pathlib import Path
 import pytest
 import yaml
 
-from agent_review_rubric.rubric import RubricSchema
+from linkml_checklist_validator.rubric import RubricSchema
 
 EXAMPLE = Path(__file__).parents[1] / "examples" / "ai-gene-review"
 

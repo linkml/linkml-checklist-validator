@@ -1,6 +1,6 @@
 ---
 name: fill-rubric
-description: Fill in a project's review rubric (agent-review-rubric / ARR) honestly before submitting work, with real reasons and verbatim evidence, then run `arr check`. Use when a project asks for a filled rubric with a PR or submission, or when you are about to claim a review or curation task is complete.
+description: Fill in a project's review rubric (linkml-checklist-validator / LCV) honestly before submitting work, with real reasons and verbatim evidence, then run `lcv check`. Use when a project asks for a filled rubric with a PR or submission, or when you are about to claim a review or curation task is complete.
 ---
 
 # Filling a review rubric
@@ -15,7 +15,7 @@ than a `pass` you cannot back up.
 1. Generate the skeleton for the exact artifact you are submitting:
 
    ```bash
-   arr skeleton path/to/rubric_schema.yaml path/to/artifact.yaml -o rubric.yaml
+   lcv skeleton path/to/rubric_schema.yaml path/to/artifact.yaml -o rubric.yaml
    ```
 
    The comment above each item is its requirement, with its severity and kind.
@@ -24,7 +24,7 @@ than a `pass` you cannot back up.
 3. Set `status: completed`, fill in the filled_by slot and timestamp, and run:
 
    ```bash
-   arr check path/to/rubric_schema.yaml rubric.yaml path/to/artifact.yaml
+   lcv check path/to/rubric_schema.yaml rubric.yaml path/to/artifact.yaml
    ```
 
    Fix every line it prints. Do not edit keys to make coverage pass; a `missing:`

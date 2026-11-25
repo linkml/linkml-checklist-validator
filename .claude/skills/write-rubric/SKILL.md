@@ -1,20 +1,20 @@
 ---
 name: write-rubric
-description: Author a project's review rubric as a LinkML schema following the agent-review-rubric (ARR) shapes. Use when a project wants a checklist that agents fill in before submitting work, or when adding, rewording or restructuring rubric items.
+description: Author a project's review rubric as a LinkML schema following the linkml-checklist-validator (LCV) shapes. Use when a project wants a checklist that agents fill in before submitting work, or when adding, rewording or restructuring rubric items.
 ---
 
 # Writing a review rubric
 
 A rubric is a LinkML schema owned by the project. Agents fill one instance of it
-per artifact they submit; `arr check` then checks the filled rubric against the
+per artifact they submit; `lcv check` then checks the filled rubric against the
 artifact. Start from `examples/ai-gene-review/gene_review_rubric.yaml` in the
-agent-review-rubric repo and the metamodel `src/agent_review_rubric/schema/arr.yaml`.
+linkml-checklist-validator repo and the metamodel `src/linkml_checklist_validator/schema/lcv.yaml`.
 
 ## Gather items from real failures
 
 Find the items in what has actually gone wrong: review comments, reverted PRs,
 curator complaints. Each item should prevent a failure you have seen. Put that
-failure in `arr:rationale`. A rubric of generic virtues ("is the work high quality?")
+failure in `lcv:rationale`. A rubric of generic virtues ("is the work high quality?")
 gets generic answers.
 
 ## Prefer lists over booleans
@@ -24,8 +24,8 @@ having checked anything. Turn questions like that into something checkable:
 
 | Instead of | Use |
 |---|---|
-| "All publications were checked" (boolean) | A CoverageCheck with `arr:coverage_over: references[*].id`, so each reference is listed under `examined` or under `not_examined` with a reason |
-| "Every annotation has supporting text" (one boolean) | A parametrized item, one entry per annotation (`arr:parametrize_over`) |
+| "All publications were checked" (boolean) | A CoverageCheck with `lcv:coverage_over: references[].id`, so each reference is listed under `examined` or under `not_examined` with a reason |
+| "Every annotation has supporting text" (one boolean) | A parametrized item, one entry per annotation (`lcv:parametrize_over`) |
 | "Sources were consulted" | An EvidencedCheck whose evidence holds verbatim excerpts |
 | A yes/no question with three real answers | A ChoiceCheck with a project enum |
 
@@ -33,14 +33,14 @@ Use a plain BooleanCheck only when nothing more checkable fits.
 
 ## Structure
 
-1. Declare the prefix `arr: https://w3id.org/ai4curation/arr/`. Do not import arr.yaml;
+1. Declare the prefix `lcv: https://w3id.org/ai4curation/lcv/`. Do not import lcv.yaml;
    the project schema stands alone and `linkml validate` works on it directly.
-2. One class `implements: [arr:Rubric]`, marked `tree_root: true`, with slots for
-   status, subject, filled_by and timestamp. A slot with an ARR slot's name plays
-   that role; to use another name, write `implements: [arr:subject]` on the slot.
-3. Check classes implement `arr:BooleanCheck`, `arr:EvidencedCheck`, `arr:ChoiceCheck`
-   or `arr:CoverageCheck`, and must have a slot for every slot of that shape.
-   **reason is always required.** Copy the ARR rules (fail requires remediation,
+2. One class `implements: [lcv:Rubric]`, marked `tree_root: true`, with slots for
+   status, subject, filled_by and timestamp. A slot with an LCV slot's name plays
+   that role; to use another name, write `implements: [lcv:subject]` on the slot.
+3. Check classes implement `lcv:BooleanCheck`, `lcv:EvidencedCheck`, `lcv:ChoiceCheck`
+   or `lcv:CoverageCheck`, and must have a slot for every slot of that shape.
+   **reason is always required.** Copy the LCV rules (fail requires remediation,
    completed requires filled_by and timestamp, Evidence pairings) into your classes.
 4. Keep check classes as leaves: no `is_a` between them. A range class with
    subclasses becomes a JSON Schema `anyOf`, and every validation error turns into
@@ -59,14 +59,14 @@ action_matches_reason:
   inlined: true
   required: true
   annotations:
-    arr:question: The action does not contradict its own reason.
-    arr:rationale: Contradictory action/reason pairs are a recurring editing error.
-    arr:severity: critical        # critical | major | minor
-    arr:check_kind: judgment      # deterministic | judgment
-    arr:definition: https://...   # the rule being enforced, if written down
+    lcv:question: The action does not contradict its own reason.
+    lcv:rationale: Contradictory action/reason pairs are a recurring editing error.
+    lcv:severity: critical        # critical | major | minor
+    lcv:check_kind: judgment      # deterministic | judgment
+    lcv:definition: https://...   # the rule being enforced, if written down
 ```
 
-Phrase `arr:question` as a requirement that `pass` affirms. Mark an item
+Phrase `lcv:question` as a requirement that `pass` affirms. Mark an item
 `deterministic` if a script could decide it. Those items are the first to automate.
 
 ## Parametrized items
@@ -81,19 +81,24 @@ annotation_reviews:
   inlined: true
   inlined_as_list: false
   annotations:
-    arr:parametrize_over: existing_annotations[*]
-    arr:parametrize_key: "{term.id}|{evidence_type}|{original_reference_id}"
+    lcv:parametrize_over: existing_annotations[]
+    lcv:parametrize_key: "{term.id}|{evidence_type}|{original_reference_id}"
 ```
 
-Paths are dot-separated field names, with `[*]` fanning out over a list. Choose a
-key that is unique per item. `arr check` reports duplicate keys.
+Paths are dot-separated field names, with `[]` fanning out over a list (the
+jq-style notation linkml-data-qc uses). Choose a
+key that is unique per item. `lcv check` reports duplicate keys.
 
 ## Try it
 
 ```bash
-arr skeleton my_rubric.yaml some_artifact.yaml -o /tmp/skeleton.yaml
-arr check my_rubric.yaml /tmp/skeleton.yaml some_artifact.yaml
+lcv skeleton my_rubric.yaml some_artifact.yaml -o /tmp/skeleton.yaml
+lcv check my_rubric.yaml /tmp/skeleton.yaml some_artifact.yaml
 ```
+
+To run the coverage check inside plain `linkml validate`, add
+`linkml_checklist_validator.plugins.ChecklistCoveragePlugin` to the validate
+config's `plugins` (see `examples/ai-gene-review/linkml-validate-config.yaml`).
 
 On a fresh skeleton the conformance count should be 0. Coverage and validation
 errors are expected because nothing is filled yet. Then fill a rubric by hand for

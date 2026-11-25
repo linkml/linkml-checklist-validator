@@ -1,4 +1,4 @@
-# A filled gene review rubric for AKAIN1-ai-review.yaml that passes `arr check`.
+# A filled gene review rubric for AKAIN1-ai-review.yaml that passes `lcv check`.
 status: completed
 review_file: examples/ai-gene-review/AKAIN1-ai-review.yaml
 reviewer: claude-opus-5-5

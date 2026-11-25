@@ -2,7 +2,7 @@ import copy
 
 import pytest
 
-from agent_review_rubric.checks import conformance_errors, coverage_errors, validation_errors
+from linkml_checklist_validator.checks import conformance_errors, coverage_errors, validation_errors
 
 KEY = "GO:0005515|IPI|PMID:32296183"
 

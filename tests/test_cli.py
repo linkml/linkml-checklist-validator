@@ -2,7 +2,7 @@ import pytest
 import yaml
 from typer.testing import CliRunner
 
-from agent_review_rubric.cli import app
+from linkml_checklist_validator.cli import app
 
 runner = CliRunner()
 

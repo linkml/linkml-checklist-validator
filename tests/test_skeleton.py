@@ -1,14 +1,14 @@
 import yaml
 
-from agent_review_rubric.checks import coverage_errors, validation_errors
-from agent_review_rubric.paths import artifact_keys
-from agent_review_rubric.skeleton import dump, skeleton
+from linkml_checklist_validator.checks import coverage_errors, validation_errors
+from linkml_checklist_validator.paths import artifact_keys
+from linkml_checklist_validator.skeleton import dump, skeleton
 
 
 def test_one_entry_per_annotation(rs, artifact):
     sk = skeleton(rs, artifact, "a.yaml")
     expected = artifact_keys(
-        artifact, "existing_annotations[*]", "{term.id}|{evidence_type}|{original_reference_id}"
+        artifact, "existing_annotations[]", "{term.id}|{evidence_type}|{original_reference_id}"
     )
     assert list(sk["annotation_reviews"]) == expected
 
