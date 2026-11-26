@@ -9,7 +9,7 @@ from linkml_checklist_validator.checks import (
     validation_errors,
 )
 
-KEY = "GO:0005515|IPI|PMID:32296183"
+KEY = "GO:0005515|IPI|PMID:32296183|UniProtKB:Q9HAT0|enables|||"
 
 
 def test_passing_rubric(rs, passing, artifact):
@@ -21,8 +21,8 @@ def test_passing_rubric(rs, passing, artifact):
 def test_failing_rubric(rs, failing, artifact):
     assert coverage_errors(rs, failing, artifact) == [
         "missing: PMID:32296183 [publications_checked]",
-        "missing: GO:0051018|IDA|PMID:25653177 [annotation_reviews]",
-        "unexpected: GO:0051018|IEA|GO_REF:0000120 [annotation_reviews]",
+        "missing: GO:0051018|IDA|PMID:25653177||enables||| [annotation_reviews]",
+        "unexpected: GO:0051018|IEA|GO_REF:0000120|ARBA:ARBA00088054,UniProtKB:G3UWD5,ensembl:ENSMUSP00000131134|enables||| [annotation_reviews]",
     ]
     assert sorted(validation_errors(rs, failing)) == sorted(
         [
@@ -102,7 +102,9 @@ def test_duplicate_artifact_keys(rs, passing, artifact):
     artifact = copy.deepcopy(artifact)
     artifact["existing_annotations"].append(artifact["existing_annotations"][0])
     assert coverage_errors(rs, passing, artifact) == [
-        f"duplicate: {KEY} [annotation_reviews] appears 2 times in the artifact"
+        f"duplicate: {KEY} [annotation_reviews] is the key of existing_annotations[0],"
+        " existing_annotations[4]; they are identical in every short field,"
+        " so remove the repeated row from the artifact"
     ]
 
 
@@ -123,7 +125,10 @@ def test_problems_carry_keys(rs, failing, artifact):
     assert [e.keys for e in errors] == [
         ("publications_checked",),
         ("annotation_reviews",),
-        ("annotation_reviews", "GO:0051018|IEA|GO_REF:0000120"),
+        (
+            "annotation_reviews",
+            "GO:0051018|IEA|GO_REF:0000120|ARBA:ARBA00088054,UniProtKB:G3UWD5,ensembl:ENSMUSP00000131134|enables|||",
+        ),
     ]
     invalid = validation_errors(rs, failing)
     assert ("curated_lines_weighed", "evidence", "0") in [e.keys for e in invalid]

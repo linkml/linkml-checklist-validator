@@ -24,7 +24,9 @@ description: |-
   - `lcv:parametrize_over`: a path into the artifact, e.g. `existing_annotations[]`,
     optionally filtered jq-style, e.g.
     `existing_annotations[] | select(.review.action != "ACCEPT" or .evidence_type != "IEA")`
-  - `lcv:parametrize_key`: a key template, e.g. `{term.id}|{evidence_type}`
+  - `lcv:parametrize_key`: a key template, e.g. `{term.id}|{evidence_type}|{original_reference_id?}`.
+    A field marked `?` may be missing (it renders as empty). Lists and `[]`
+    paths render sorted and comma-joined. Keys must be unique in the artifact.
 
   Paths on slots inside a parametrized entry are relative to that entry's item.
 

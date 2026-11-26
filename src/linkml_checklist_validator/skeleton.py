@@ -14,8 +14,8 @@ shape.
 >>> sk["status"], sk["review_file"], sk["reviewer"]
 ('in_progress', 'x.yaml', 'FILL_IN')
 >>> list(sk["annotation_reviews"])
-['GO:0005515|IPI|PMID:1']
->>> check = sk["annotation_reviews"]["GO:0005515|IPI|PMID:1"]["action_matches_reason"]
+['GO:0005515|IPI|PMID:1|||||']
+>>> check = sk["annotation_reviews"]["GO:0005515|IPI|PMID:1|||||"]["action_matches_reason"]
 >>> check["verdict"]
 'FILL_IN'
 >>> print(check["reason"])
@@ -81,8 +81,8 @@ def _build(rs: RubricSchema, cls: str, context: Any, subject: str, depth: int) -
         if kind == "parametrized":
             ann = annotations(slot)
             entries = CommentedMap()
-            for key, item in keyed_items(context, ann["parametrize_over"], ann["parametrize_key"]):
-                entries[key] = _build(rs, slot.range, item, subject, depth + 2)
+            for k in keyed_items(context, ann["parametrize_over"], ann["parametrize_key"]):
+                entries[k.key] = _build(rs, slot.range, k.item, subject, depth + 2)
             out[name] = entries
         elif kind == "check":
             out[name] = _stub_check(rs, slot.range)

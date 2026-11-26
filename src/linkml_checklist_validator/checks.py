@@ -14,12 +14,19 @@
 []
 """
 
-from collections import Counter
 from typing import Any
 
 from linkml.validator import validate
 
-from linkml_checklist_validator.paths import keyed_items, path_problem, select, template_problems
+from linkml_checklist_validator.paths import (
+    KeyedItem,
+    distinguishing_fields,
+    keyed_items,
+    path_problem,
+    select,
+    template_fields,
+    template_problems,
+)
 from linkml_checklist_validator.rubric import (
     ANNOTATION_TAGS,
     CLASS_ANNOTATION_TAGS,
@@ -65,7 +72,7 @@ def coverage_errors(rs: RubricSchema, filled: Any, artifact: Any) -> list[Proble
     >>> for e in coverage_errors(rs, filled, artifact):
     ...     print(e)
     missing: PMID:2 [publications_checked]
-    missing: GO:1|IDA|PMID:1 [annotation_reviews]
+    missing: GO:1|IDA|PMID:1||||| [annotation_reviews]
     unexpected: GO:9|IDA|PMID:1 [annotation_reviews]
     """
     return _coverage(rs, rs.rubric_class(), filled, artifact, prefix="", keys=())
@@ -83,16 +90,13 @@ def _coverage(
         kind = rs.kind(cls, slot.name)
         ann = annotations(slot)
         if kind == "parametrized":
-            pairs = keyed_items(context, ann["parametrize_over"], ann["parametrize_key"])
-            items = dict(pairs)
-            expected = [k for k, _ in pairs]
-            for key, n in Counter(expected).items():
-                if n > 1:
-                    errors.append(
-                        Problem(
-                            f"duplicate: {key} [{where}] appears {n} times in the artifact", here
-                        )
-                    )
+            keyed = keyed_items(context, ann["parametrize_over"], ann["parametrize_key"])
+            items = {k.key: k.item for k in keyed}
+            expected = [k.key for k in keyed]
+            errors += [
+                Problem(message, here)
+                for message in duplicate_messages(keyed, ann["parametrize_key"], where)
+            ]
             if value is not None and not isinstance(value, dict):
                 errors.append(
                     Problem(f"not keyed: {where} must be a mapping from key to entry", here)
@@ -171,6 +175,54 @@ def _contains_placeholder(value: Any) -> bool:
     if isinstance(value, list):
         return any(_contains_placeholder(v) for v in value)
     return is_placeholder(value)
+
+
+def duplicate_messages(keyed: list[KeyedItem], key_template: str, where: str) -> list[str]:
+    r"""One message per key that several artifact items share.
+
+    Duplicates are a hard failure: an entry cannot say which of the rows it is
+    about, and numbering them would not survive the artifact being edited.
+    The message names the colliding rows and the short fields that differ
+    between them, which are candidates to add to the key template.
+
+    >>> from linkml_checklist_validator.paths import keyed_items
+    >>> doc = {"anns": [
+    ...     {"t": "GO:1", "with": ["UniProtKB:P56965"], "qualifier": "enables"},
+    ...     {"t": "GO:2"},
+    ...     {"t": "GO:1", "with": ["UniProtKB:Q9CWS0"], "qualifier": "enables"},
+    ...     {"t": "GO:2"}]}
+    >>> import textwrap
+    >>> for m in duplicate_messages(keyed_items(doc, "anns[]", "{t}"), "{t}", "reviews"):
+    ...     print(textwrap.fill(m, 88))
+    duplicate: GO:1 [reviews] is the key of anns[0], anns[2]; they differ in: with (add e.g.
+    {with?} to lcv:parametrize_key, using only fields that stay fixed while the artifact is
+    reviewed)
+    duplicate: GO:2 [reviews] is the key of anns[1], anns[3]; they are identical in every
+    short field, so remove the repeated row from the artifact
+    """
+    groups: dict[str, list[KeyedItem]] = {}
+    for k in keyed:
+        groups.setdefault(k.key, []).append(k)
+    messages = []
+    for key, group in groups.items():
+        if len(group) < 2:
+            continue
+        rows = ", ".join(k.where for k in group)
+        differing = distinguishing_fields([k.item for k in group], template_fields(key_template))
+        if differing:
+            example = "|".join(f"{{{f}?}}" for f in differing[:2])
+            advice = (
+                f"they differ in: {', '.join(differing)}"
+                f" (add e.g. {example} to lcv:parametrize_key, using only fields"
+                " that stay fixed while the artifact is reviewed)"
+            )
+        else:
+            advice = (
+                "they are identical in every short field,"
+                " so remove the repeated row from the artifact"
+            )
+        messages.append(f"duplicate: {key} [{where}] is the key of {rows}; {advice}")
+    return messages
 
 
 def _covered(rs: RubricSchema, cls: str, check: Any) -> set[str]:

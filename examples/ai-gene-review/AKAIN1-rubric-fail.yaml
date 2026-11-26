@@ -1,7 +1,7 @@
 # A filled gene review rubric for AKAIN1-ai-review.yaml that fails `lcv check`.
 # Deliberate failures, each a pattern seen in practice:
 #  - filled against a different version of the review: an entry for an annotation
-#    that is not in the file, and none for GO:0051018|IDA|PMID:25653177
+#    that is not in the file, and none for GO:0051018|IDA|PMID:25653177||enables|||
 #  - PMID:32296183 neither examined nor explained
 #  - completed, but no reviewer
 #  - a failed check with no remediation
@@ -33,7 +33,7 @@ literature_depth:
   answer: full_text
   reason: Read everything.
 annotation_reviews:
-  GO:0005515|IPI|PMID:32296183:
+  GO:0005515|IPI|PMID:32296183|UniProtKB:Q9HAT0|enables|||:
     action_has_supporting_text:
       verdict: pass
       reason: Has supporting_text.
@@ -46,7 +46,7 @@ annotation_reviews:
     action_matches_reason:
       verdict: fail
       reason: The reason says the interaction may not be incidental, yet the action is REMOVE.
-  GO:0008104|IDA|PMID:25653177:
+  GO:0008104|IDA|PMID:25653177||involved_in|||:
     action_has_supporting_text:
       verdict: pass
       reason: Two quotes.
@@ -59,7 +59,7 @@ annotation_reviews:
     action_matches_reason:
       verdict: pass
       reason: Consistent.
-  GO:0051018|IEA|GO_REF:0000120:
+  GO:0051018|IEA|GO_REF:0000120|ARBA:ARBA00088054,UniProtKB:G3UWD5,ensembl:ENSMUSP00000131134|enables|||:
     action_has_supporting_text:
       verdict: pass
       reason: Same quotes as the IDA row.

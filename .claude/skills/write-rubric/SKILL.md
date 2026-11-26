@@ -86,8 +86,28 @@ annotation_reviews:
 ```
 
 Paths are dot-separated field names, with `[]` fanning out over a list (the
-jq-style notation linkml-data-qc uses). Choose a key that is unique per item.
-`lcv check` reports duplicate keys.
+jq-style notation linkml-data-qc uses).
+
+The key must be unique per item and stable when the artifact is edited.
+Build it from identity fields, never from review prose or position:
+
+- `{field}` must have a value. `{field?}` renders as empty when the field is
+  missing, for example `{original_reference_id?}` for rows that a review
+  proposes and that have no reference.
+- A list renders sorted and comma-joined: `{supporting_entities?}`.
+- `{extensions[].term.id}` joins a sub-field across a list of objects, and
+  renders as empty when there are none.
+- Run `lcv skeleton` (or `lcv check`) over a few real artifacts. A
+  `duplicate:` error names the colliding rows and the fields that differ
+  between them. Add those fields to the template, as in this real gene-review
+  key:
+
+  ```
+  {term.id}|{evidence_type}|{original_reference_id?}|{supporting_entities?}|{qualifier?}|{isoform?}|{negated?}|{extensions[].term.id}
+  ```
+
+  If the rows are identical, the artifact has a repeated row; fix the artifact.
+  Never add a row number: it changes whenever a row is inserted.
 
 ### Scope and filters
 
