@@ -91,7 +91,7 @@ FileReview:
       annotations:
         lcv:parametrize_over: >-
           content.existing_annotations[] | select(.review.action != "ACCEPT" or .evidence_type != "IEA")
-        lcv:parametrize_key: "{term.id}|{evidence_type}|{original_reference_id}"
+        lcv:parametrize_key: "{term.id}|{evidence_type}|{original_reference_id?}|{supporting_entities?}"
 ```
 
 Coverage errors name the nesting, e.g.
@@ -159,8 +159,28 @@ A full example is `tests/data/multi_file_rubric.yaml`.
   (`linkml_checklist_validator.plugins.ChecklistCoveragePlugin`), like the term
   and reference validators. It takes an `artifact` path. Without one, it uses
   the value of the rubric's subject slot as the path.
-- **Key templates are strict.** Each `{field}` must resolve to exactly one value.
-  Duplicate keys in the artifact are reported rather than merged.
+- **Key templates.** A key template is literal text with `{path}` fields:
+  - **Lists** render sorted and comma-joined, whether the value is a list
+    (`{supporting_entities}`) or the path fans out (`{extensions[].term.id}`).
+    Reordering a list therefore does not change the key.
+  - **Optional fields.** A field marked `{field?}` renders as empty when it is
+    missing or null. A path with `[]` renders as empty when it reaches nothing.
+    Any other missing field is an error. That keeps a misspelt field name from
+    silently giving every item the same empty segment.
+  - **Duplicates are a hard failure.** If two items render the same key, the
+    filled checklist cannot say which one an entry is about. The error names
+    the colliding rows (e.g. `existing_annotations[5], existing_annotations[6]`)
+    and lists the short fields (identifiers, not prose) whose values differ, as
+    candidates for the template. Rows that are identical in every short field
+    are reported as repeated rows to remove from the artifact.
+  - **No ordinal suffixes.** A key such as `...#2` would change whenever a row
+    was inserted above it, invalidating every later entry.
+
+  In the ai-gene-review corpus, two judged rows often share
+  `{term.id}|{evidence_type}|{original_reference_id}` and differ only in
+  WITH/FROM. An example is DDAH1's two `GO:0045429|ISS|GO_REF:0000024` rows,
+  with P56965 and Q9CWS0. Others differ in qualifier, isoform, negation or
+  extensions, which is why the pilot's key lists all of these.
 
 ## The `lcv check` pipeline
 

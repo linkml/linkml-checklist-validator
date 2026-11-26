@@ -35,7 +35,7 @@ parentheses). A missing field compares as ``null``.
 
 import re
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, NamedTuple
 
 _TOKEN = re.compile(
     r"""(?P<string>"(?:[^"\\]|\\.)*")
@@ -61,8 +61,8 @@ class Comparison:
     value: Any
 
     def holds(self, item: Any) -> bool:
-        values = _walk([item], tuple((name, False) for name in self.fields))
-        actual = values[0] if values else None
+        located = _walk([("", item)], tuple((name, False) for name in self.fields))
+        actual = located[0][1] if located else None
         return (actual == self.value) == (self.op == "==")
 
 
@@ -228,12 +228,36 @@ def _literal(t: _Tokens) -> tuple[Any, str | None]:
     return None, t.fail("expected a quoted string, number, true, false or null")
 
 
-def _walk(values: list[Any], fields: Fields) -> list[Any]:
+def _walk(located: list[tuple[str, Any]], fields: Fields) -> list[tuple[str, Any]]:
+    """Follow fields from (location, value) pairs, extending each location."""
     for name, fans_out in fields:
-        values = [v[name] for v in values if isinstance(v, dict) and v.get(name) is not None]
+        located = [
+            (f"{where}.{name}" if where else name, v[name])
+            for where, v in located
+            if isinstance(v, dict) and v.get(name) is not None
+        ]
         if fans_out:
-            values = [item for v in values for item in v]
-    return values
+            located = [(f"{where}[{i}]", item) for where, v in located for i, item in enumerate(v)]
+    return located
+
+
+def select_located(data: Any, path: str) -> list[tuple[str, Any]]:
+    """Like :func:`select`, with each value's location in ``data``.
+
+    >>> select_located({"a": [{"b": 1}, {"b": 2}, {"b": 3}]}, "a[] | select(.b != 2)")
+    [('a[0]', {'b': 1}), ('a[2]', {'b': 3})]
+    """
+    located = [("", data)]
+    for kind, stage in parse(path).stages:
+        if kind == "fields":
+            located = _walk(located, stage)
+        else:
+            located = [
+                (where, v)
+                for where, v in located
+                if any(all(c.holds(v) for c in conj) for conj in stage)
+            ]
+    return located
 
 
 def select(data: Any, path: str) -> list[Any]:
@@ -246,62 +270,175 @@ def select(data: Any, path: str) -> list[Any]:
     ...
     ValueError: bad path 'a[': unexpected character at position 1
     """
-    values = [data]
-    for kind, stage in parse(path).stages:
-        if kind == "fields":
-            values = _walk(values, stage)
-        else:
-            values = [v for v in values if any(all(c.holds(v) for c in conj) for conj in stage)]
-    return values
+    return [v for _, v in select_located(data, path)]
 
 
 def render_key(template: str, item: Any) -> str:
     """Fill a key template like ``{term.id}|{evidence_type}`` from one item.
 
-    >>> ann = {"term": {"id": "GO:0005515"}, "evidence_type": "IPI"}
+    >>> ann = {"term": {"id": "GO:0005515"}, "evidence_type": "IPI",
+    ...        "supporting_entities": ["UniProtKB:Q9CWS0", "UniProtKB:P56965"]}
     >>> render_key("{term.id}|{evidence_type}", ann)
     'GO:0005515|IPI'
 
-    Every field must resolve to exactly one value:
+    A field that resolves to a list (or fans out to several values) renders
+    as its values sorted and comma-separated, so the key does not depend on
+    the order the list was written in:
 
-    >>> render_key("{term.label}", ann)
+    >>> render_key("{term.id}|{supporting_entities}", ann)
+    'GO:0005515|UniProtKB:P56965,UniProtKB:Q9CWS0'
+
+    A path that fans out with ``[]`` joins what it reaches, and renders as
+    empty when it reaches nothing (a list may be empty or absent):
+
+    >>> ann["extensions"] = [{"term": {"id": "UBERON:2"}}, {"term": {"id": "CL:1"}}]
+    >>> render_key("{extensions[].term.id}", ann)
+    'CL:1,UBERON:2'
+    >>> render_key("{extensions[].term.id}", {})
+    ''
+
+    Any other field must resolve to something, unless it is marked optional
+    with a trailing ``?``, in which case it renders as empty. Requiring the
+    ``?`` keeps a misspelt field name from silently producing empty keys:
+
+    >>> render_key("{term.id}|{original_reference_id?}", ann)
+    'GO:0005515|'
+    >>> render_key("{original_reference_id}", ann)  # doctest: +ELLIPSIS
     Traceback (most recent call last):
     ...
-    ValueError: key field 'term.label' resolves to 0 values, not 1
+    ValueError: key field 'original_reference_id' has no value; write {original_reference_id?} ...
     """
 
     def fill(m: re.Match) -> str:
-        values = select(item, m.group(1))
-        if len(values) != 1:
-            raise ValueError(f"key field {m.group(1)!r} resolves to {len(values)} values, not 1")
-        return str(values[0])
+        field, optional = _field(m.group(1))
+        values = []
+        for v in select(item, field):
+            values += v if isinstance(v, list) else [v]
+        if any(isinstance(v, (dict, list)) for v in values):
+            raise ValueError(f"key field {field!r} must resolve to scalars or a list of scalars")
+        if not values and not optional and not _fans_out(field):
+            raise ValueError(
+                f"key field {field!r} has no value; write {{{field}?}} if it is optional"
+            )
+        return ",".join(sorted(str(v) for v in values))
 
     return _FIELD.sub(fill, template)
+
+
+def _field(text: str) -> tuple[str, bool]:
+    """Split a template field into its path and whether it is optional (``?``)."""
+    text = text.strip()
+    return (text[:-1].rstrip(), True) if text.endswith("?") else (text, False)
+
+
+def _fans_out(path: str) -> bool:
+    """Whether a path has a ``[]`` stage.
+
+    >>> _fans_out("extensions[].term.id"), _fans_out("term.id")
+    (True, False)
+    """
+    return any(
+        fans_out for kind, stage in parse(path).stages if kind == "fields" for _, fans_out in stage
+    )
+
+
+def template_fields(template: str) -> list[str]:
+    """The paths a key template reads.
+
+    >>> template_fields("{term.id}|{original_reference_id?}")
+    ['term.id', 'original_reference_id']
+    """
+    return [_field(f)[0] for f in _FIELD.findall(template)]
 
 
 def template_problems(template: str) -> list[str]:
     """Problems with the fields of a key template.
 
-    >>> template_problems("{term.id}|{evidence_type}")
+    >>> template_problems("{term.id}|{evidence_type}|{supporting_entities?}")
     []
     >>> template_problems("{term id}")
     ["bad path 'term id': unexpected character at position 5"]
     >>> template_problems("no fields")
     ["key template 'no fields' has no {field}"]
     """
-    fields = _FIELD.findall(template)
+    fields = template_fields(template)
     if not fields:
         return [f"key template {template!r} has no {{field}}"]
     return [p for p in map(path_problem, fields) if p is not None]
 
 
-def keyed_items(context: Any, over: str, key_template: str) -> list[tuple[str, Any]]:
-    """(key, item) for every item that ``over`` selects in ``context``, in order.
+class KeyedItem(NamedTuple):
+    key: str
+    item: Any
+    where: str
+
+
+def keyed_items(context: Any, over: str, key_template: str) -> list[KeyedItem]:
+    """A :class:`KeyedItem` for every item that ``over`` selects in ``context``, in order.
 
     >>> doc = {"anns": [{"t": "GO:1", "e": "IDA"}, {"t": "GO:2", "e": "IEA"}]}
-    >>> [k for k, _ in keyed_items(doc, "anns[]", "{t}|{e}")]
+    >>> [k.key for k in keyed_items(doc, "anns[]", "{t}|{e}")]
     ['GO:1|IDA', 'GO:2|IEA']
     >>> keyed_items(doc, 'anns[] | select(.e != "IEA")', "{t}")
-    [('GO:1', {'t': 'GO:1', 'e': 'IDA'})]
+    [KeyedItem(key='GO:1', item={'t': 'GO:1', 'e': 'IDA'}, where='anns[0]')]
     """
-    return [(render_key(key_template, item), item) for item in select(context, over)]
+    return [
+        KeyedItem(render_key(key_template, item), item, where)
+        for where, item in select_located(context, over)
+    ]
+
+
+def distinguishing_fields(items: list[Any], exclude: list[str], limit: int = 5) -> list[str]:
+    """Short fields whose values differ between items that share a key.
+
+    Only identifier-like values are considered: scalars and lists of scalars
+    that are short and contain no whitespace. Identifiers make stable keys;
+    prose does not. Fields already in the key template are left out.
+
+    >>> rows = [
+    ...     {"term": {"id": "GO:1"}, "supporting_entities": ["UniProtKB:P56965"],
+    ...      "review": {"reason": "A long explanation " * 10}},
+    ...     {"term": {"id": "GO:1"}, "supporting_entities": ["UniProtKB:Q9CWS0"],
+    ...      "review": {"reason": "Another long explanation " * 10}}]
+    >>> distinguishing_fields(rows, exclude=["term.id"])
+    ['supporting_entities']
+
+    Sub-fields of a list of objects are named as a key template reads them:
+
+    >>> rows = [{"extensions": [{"term": {"id": "UBERON:1"}}]},
+    ...         {"extensions": [{"term": {"id": "UBERON:2"}}]}]
+    >>> distinguishing_fields(rows, exclude=[])
+    ['extensions[].term.id']
+    """
+    leaves = [_leaves(item) for item in items]
+    names = sorted({n for leaf in leaves for n in leaf}, key=lambda n: (n.count("."), n))
+    differing = [
+        n for n in names if n not in exclude and len({repr(leaf.get(n)) for leaf in leaves}) > 1
+    ]
+    return differing[:limit]
+
+
+def _leaves(value: Any, prefix: str = "", max_len: int = 100) -> dict[str, Any]:
+    out: dict[str, Any] = {}
+    if isinstance(value, dict):
+        for k, v in value.items():
+            out |= _leaves(v, f"{prefix}{k}.", max_len)
+    elif isinstance(value, list) and all(not isinstance(v, (dict, list)) for v in value):
+        if len(repr(value)) <= max_len and not any(_is_prose(v) for v in value):
+            out[prefix[:-1]] = sorted(map(str, value))
+    elif isinstance(value, list):
+        # a list of objects: one leaf per sub-field, named as a template would read it
+        gathered: dict[str, list[str]] = {}
+        for element in value:
+            for sub, v in _leaves(element, "", max_len).items():
+                gathered.setdefault(sub, []).extend(v if isinstance(v, list) else [str(v)])
+        for sub, vs in gathered.items():
+            if len(repr(vs)) <= max_len:
+                out[f"{prefix[:-1]}[].{sub}"] = sorted(vs)
+    elif not isinstance(value, list) and len(str(value)) <= max_len and not _is_prose(value):
+        out[prefix[:-1]] = value
+    return out
+
+
+def _is_prose(value: Any) -> bool:
+    return isinstance(value, str) and any(c.isspace() for c in value)

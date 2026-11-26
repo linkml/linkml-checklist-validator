@@ -29,8 +29,8 @@ def test_failing(validator, failing, artifact_path):
     report = validator(artifact=str(artifact_path)).validate(failing, "GeneReviewRubric")
     assert messages(report) == [
         "missing: PMID:32296183 [publications_checked]",
-        "missing: GO:0051018|IDA|PMID:25653177 [annotation_reviews]",
-        "unexpected: GO:0051018|IEA|GO_REF:0000120 [annotation_reviews]",
+        "missing: GO:0051018|IDA|PMID:25653177||enables||| [annotation_reviews]",
+        "unexpected: GO:0051018|IEA|GO_REF:0000120|ARBA:ARBA00088054,UniProtKB:G3UWD5,ensembl:ENSMUSP00000131134|enables||| [annotation_reviews]",
     ]
     assert {r.type for r in report.results} == {"lcv-coverage"}
 
@@ -56,7 +56,7 @@ def test_no_artifact(validator, passing):
         (
             "AKAIN1-rubric-fail.yaml",
             1,
-            "missing: GO:0051018|IDA|PMID:25653177 [annotation_reviews]",
+            "missing: GO:0051018|IDA|PMID:25653177||enables||| [annotation_reviews]",
         ),
     ],
 )

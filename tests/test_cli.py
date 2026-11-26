@@ -24,7 +24,7 @@ def test_skeleton_to_file(schema_path, artifact_path, tmp_path):
 def test_skeleton_to_stdout(schema_path, artifact_path):
     result = runner.invoke(app, ["skeleton", str(schema_path), str(artifact_path)])
     assert result.exit_code == 0
-    assert "GO:0008104|IDA|PMID:25653177:" in result.output
+    assert "GO:0008104|IDA|PMID:25653177||involved_in|||:" in result.output
 
 
 @pytest.mark.parametrize(
@@ -39,8 +39,8 @@ def test_skeleton_to_stdout(schema_path, artifact_path):
             "AKAIN1-rubric-fail.yaml",
             1,
             [
-                "missing: GO:0051018|IDA|PMID:25653177 [annotation_reviews]",
-                "unexpected: GO:0051018|IEA|GO_REF:0000120 [annotation_reviews]",
+                "missing: GO:0051018|IDA|PMID:25653177||enables||| [annotation_reviews]",
+                "unexpected: GO:0051018|IEA|GO_REF:0000120|ARBA:ARBA00088054,UniProtKB:G3UWD5,ensembl:ENSMUSP00000131134|enables||| [annotation_reviews]",
                 "invalid: 'reviewer' is a required property in /",
                 "FAIL (coverage: 3, unfilled: 0, validation: 4, conformance: 0)",
             ],
@@ -126,7 +126,10 @@ def test_github_format(fail_args, example_dir):
     unexpected = next(x for x in lines if "unexpected:" in x)
     assert f"file={filled.replace(':', '%3A')}" in unexpected
     line_no = int(unexpected.split("line=")[1].split(",")[0])
-    assert text[line_no - 1].strip() == "GO:0051018|IEA|GO_REF:0000120:"
+    assert (
+        text[line_no - 1].strip()
+        == "GO:0051018|IEA|GO_REF:0000120|ARBA:ARBA00088054,UniProtKB:G3UWD5,ensembl:ENSMUSP00000131134|enables|||:"
+    )
     assert lines[-1].startswith("FAIL (")
 
 
@@ -143,4 +146,4 @@ def test_summary_is_appended(fail_args, tmp_path):
     text = summary.read_text()
     assert text.startswith("earlier\n### ❌ lcv check: ")
     assert "| unfilled | 0 |" in text
-    assert "- `missing: GO:0051018|IDA|PMID:25653177 [annotation_reviews]`" in text
+    assert "- `missing: GO:0051018|IDA|PMID:25653177||enables||| [annotation_reviews]`" in text

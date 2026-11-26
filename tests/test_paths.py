@@ -37,7 +37,8 @@ def test_keyed_items(artifact):
     pairs = keyed_items(
         artifact, "existing_annotations[]", "{term.id}|{evidence_type}|{original_reference_id}"
     )
-    keys = [k for k, _ in pairs]
+    keys = [k.key for k in pairs]
+    assert [k.where for k in pairs] == [f"existing_annotations[{i}]" for i in range(4)]
     assert keys == [
         "GO:0005515|IPI|PMID:32296183",
         "GO:0005829|IEA|GO_REF:0000107",
@@ -50,9 +51,9 @@ def test_render_key_literal_text():
     assert render_key("ann:{a}/{b.c}", {"a": 1, "b": {"c": "x"}}) == "ann:1/x"
 
 
-def test_render_key_needs_single_value():
-    with pytest.raises(ValueError, match="resolves to 2 values"):
-        render_key("{xs[]}", {"xs": [1, 2]})
+def test_render_key_rejects_objects():
+    with pytest.raises(ValueError, match="must resolve to scalars or a list of scalars"):
+        render_key("{xs}", {"xs": [{"a": 1}]})
 
 
 @pytest.mark.parametrize(

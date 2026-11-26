@@ -8,9 +8,9 @@ def test_one_entry_per_annotation_needing_judgment(rs, artifact):
     sk = skeleton(rs, artifact, "a.yaml")
     # the IEA annotation the review ACCEPTs (GO:0005829) is filtered out
     assert list(sk["annotation_reviews"]) == [
-        "GO:0005515|IPI|PMID:32296183",
-        "GO:0008104|IDA|PMID:25653177",
-        "GO:0051018|IDA|PMID:25653177",
+        "GO:0005515|IPI|PMID:32296183|UniProtKB:Q9HAT0|enables|||",
+        "GO:0008104|IDA|PMID:25653177||involved_in|||",
+        "GO:0051018|IDA|PMID:25653177||enables|||",
     ]
 
 
@@ -32,9 +32,10 @@ def test_untouched_stub_is_all_unfilled(rs, artifact):
     errors = unfilled_errors(rs, sk)
     # reviewer, 5 rubric-level checks, 3 checks for each of 3 selected annotations
     assert len(errors) == 1 + 5 + 3 * 3
-    assert "unfilled: annotation_reviews[GO:0005515|IPI|PMID:32296183].action_matches_reason" in [
-        e.split(" (")[0] for e in errors
-    ]
+    assert (
+        "unfilled: annotation_reviews[GO:0005515|IPI|PMID:32296183|UniProtKB:Q9HAT0|enables|||].action_matches_reason"
+        in [e.split(" (")[0] for e in errors]
+    )
 
 
 def test_untouched_stub_fails_plain_linkml_validate(rs, artifact):

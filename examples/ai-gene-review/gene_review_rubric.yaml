@@ -112,7 +112,11 @@ classes:
         annotations:
           lcv:parametrize_over: >-
             existing_annotations[] | select(.review.action != "ACCEPT" or .evidence_type != "IEA")
-          lcv:parametrize_key: "{term.id}|{evidence_type}|{original_reference_id}"
+          # GOA rows can share term, evidence and reference and differ only in
+          # WITH/FROM, qualifier, isoform, negation or extensions, so all of these
+          # are in the key; NEW rows proposed by the review have no reference.
+          lcv:parametrize_key: >-
+            {term.id}|{evidence_type}|{original_reference_id?}|{supporting_entities?}|{qualifier?}|{isoform?}|{negated?}|{extensions[].term.id}
 
   AnnotationReview:
     description: Checks on the review of one existing annotation.

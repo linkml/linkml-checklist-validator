@@ -65,10 +65,16 @@ annotation_reviews:
   annotations:
     lcv:parametrize_over: >-
       existing_annotations[] | select(.review.action != "ACCEPT" or .evidence_type != "IEA")
-    lcv:parametrize_key: "{term.id}|{evidence_type}|{original_reference_id}"
+    lcv:parametrize_key: >-
+      {term.id}|{evidence_type}|{original_reference_id?}|{supporting_entities?}|{qualifier?}|{isoform?}|{negated?}|{extensions[].term.id}
 ```
 
-Of AKAIN1's four annotations, the IEA ACCEPT of GO:0005829 needs no entry.
+Of AKAIN1's four annotations, the IEA ACCEPT of GO:0005829 needs no entry. The
+key is long because real GOA rows can share term, evidence and reference and
+differ only in WITH/FROM, qualifier, isoform, negation or extensions. Rows a
+review proposes (NEW) have no reference, so `{original_reference_id?}` is
+optional. A list renders sorted and comma-joined, so a selected annotation's
+key looks like `GO:0005515|IPI|PMID:32296183|UniProtKB:Q9HAT0|enables|||`.
 
 Generate the stub:
 
@@ -84,7 +90,7 @@ reviewer: FILL_IN
 timestamp: '2026-11-25T14:00:00Z'
 ...
 annotation_reviews:
-  GO:0005515|IPI|PMID:32296183:
+  GO:0005515|IPI|PMID:32296183|UniProtKB:Q9HAT0|enables|||:
     # The ACCEPT, MODIFY or REMOVE action is backed by at least one supported_by entry ... [critical, deterministic]
     # INSTRUCTIONS: FILL IN AN OBJECT LIKE {verdict: pass, reason: "<why>", evidence: [{reference_id: PMID:..., excerpt: "<quote>"}]} (verdict: pass, fail or not_applicable; a fail also needs remediation)
     action_has_supporting_text:
@@ -103,7 +109,7 @@ $ lcv check gene_review_rubric.yaml rubric.yaml AKAIN1-ai-review.yaml
 unfilled: reviewer
 unfilled: review_file_validates (verdict, reason, evidence)
 ...
-unfilled: annotation_reviews[GO:0051018|IDA|PMID:25653177].action_matches_reason (verdict, reason)
+unfilled: annotation_reviews[GO:0051018|IDA|PMID:25653177||enables|||].action_matches_reason (verdict, reason)
 FAIL (coverage: 4, unfilled: 15, validation: skipped, conformance: 0)
 ```
 
@@ -123,11 +129,11 @@ Then checks it:
 ```console
 $ lcv check gene_review_rubric.yaml AKAIN1-rubric-fail.yaml AKAIN1-ai-review.yaml
 missing: PMID:32296183 [publications_checked]
-missing: GO:0051018|IDA|PMID:25653177 [annotation_reviews]
-unexpected: GO:0051018|IEA|GO_REF:0000120 [annotation_reviews]
+missing: GO:0051018|IDA|PMID:25653177||enables||| [annotation_reviews]
+unexpected: GO:0051018|IEA|GO_REF:0000120|ARBA:ARBA00088054,UniProtKB:G3UWD5,ensembl:ENSMUSP00000131134|enables||| [annotation_reviews]
 invalid: 'excerpt' is a required property in /curated_lines_weighed/evidence/0
 invalid: 'reason' is a required property in /curated_lines_weighed
-invalid: 'remediation' is a required property in /annotation_reviews/GO:0005515|IPI|PMID:32296183/action_matches_reason
+invalid: 'remediation' is a required property in /annotation_reviews/GO:0005515|IPI|PMID:32296183|UniProtKB:Q9HAT0|enables|||/action_matches_reason
 invalid: 'reviewer' is a required property in /
 FAIL (coverage: 3, unfilled: 0, validation: 4, conformance: 0)
 ```
