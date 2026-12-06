@@ -1,9 +1,10 @@
 [project]
 name = "linkml-checklist-validator"
-version = "0.1.0"
-description = "LinkML-based review rubrics that agents fill in with reasons and checkable evidence"
+dynamic = ["version"]
+description = "Validate LinkML review rubrics that agents fill in with reasons and checkable evidence"
 readme = "README.md"
 license = "MIT"
+license-files = ["LICENSE"]
 authors = [{ name = "Chris Mungall" }]
 requires-python = ">=3.10"
 dependencies = [
@@ -14,16 +15,29 @@ dependencies = [
     "typer>=0.12",
 ]
 
-keywords = ["linkml", "checklist", "rubric", "validation", "curation", "ai-agents"]
+keywords = ["linkml", "checklist", "rubric", "validation", "curation", "review", "ai-agents"]
 classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Science/Research",
+    "Operating System :: OS Independent",
     "Programming Language :: Python :: 3",
-    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
     "Topic :: Scientific/Engineering :: Bio-Informatics",
+    "Topic :: Software Development :: Quality Assurance",
 ]
 
 [project.urls]
-Homepage = "https://github.com/ai4curation/linkml-checklist-validator"
-Issues = "https://github.com/ai4curation/linkml-checklist-validator/issues"
+Homepage = "https://github.com/linkml/linkml-checklist-validator"
+Repository = "https://github.com/linkml/linkml-checklist-validator"
+Documentation = "https://github.com/linkml/linkml-checklist-validator#readme"
+Issues = "https://github.com/linkml/linkml-checklist-validator/issues"
+Changelog = "https://github.com/linkml/linkml-checklist-validator/releases"
 
 [project.scripts]
 lcv = "linkml_checklist_validator.cli:app"
@@ -36,8 +50,17 @@ dev = [
 ]
 
 [build-system]
-requires = ["hatchling"]
+requires = ["hatchling", "uv-dynamic-versioning"]
 build-backend = "hatchling.build"
+
+# The version comes from the git tag (e.g. v0.1.0 -> 0.1.0), as in other LinkML repos.
+[tool.hatch.version]
+source = "uv-dynamic-versioning"
+
+[tool.uv-dynamic-versioning]
+vcs = "git"
+style = "pep440"
+fallback-version = "0.0.0"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/linkml_checklist_validator"]

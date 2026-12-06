@@ -1,0 +1,32 @@
+name: Publish Python Package
+
+# Publishes to PyPI with trusted publishing (OIDC): no API token is stored.
+# PyPI must list this repository, this workflow file and the `release`
+# environment as a trusted publisher of linkml-checklist-validator.
+on:
+  workflow_dispatch:
+  # `published`, not `created`: GitHub runs no workflow while a release is a
+  # draft, and publishing a draft later sends `published`, not `created`.
+  release:
+    types: [published]
+
+jobs:
+  build-n-publish:
+    name: Build and publish to PyPI
+    runs-on: ubuntu-latest
+    environment: release
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # the version comes from the release's git tag
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+      - name: Build source and wheel archives
+        run: uv build
+      - name: Check distribution metadata
+        run: uvx twine check --strict dist/*
+      - name: Publish
+        uses: pypa/gh-action-pypi-publish@release/v1

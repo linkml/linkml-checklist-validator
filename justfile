@@ -24,6 +24,13 @@ lint:
     uv run linkml lint src/linkml_checklist_validator/schema/lcv.yaml
     # the example's checks carry their text in lcv:question, so missing descriptions are only warnings
     uv run linkml lint --ignore-warnings {{example}}/gene_review_rubric.yaml
+    uv run linkml lint --ignore-warnings examples/quickstart/rubric.yaml
+
+# Build the sdist and wheel into dist/ and check their metadata for PyPI
+build:
+    rm -rf dist
+    uv build
+    uvx twine check --strict dist/*
 
 # Format Python code
 format:

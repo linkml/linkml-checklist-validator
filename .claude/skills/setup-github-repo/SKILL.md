@@ -11,6 +11,13 @@ LCV is on PyPI. To run it without installing, use
 `uv add --dev linkml-checklist-validator` or
 `pip install linkml-checklist-validator`. The command is `lcv`.
 
+The source, this skill, the `write-rubric` and `fill-rubric` skills, and the
+workflow template below live at
+<https://github.com/linkml/linkml-checklist-validator>. To give the project's
+agents the skills, copy the three directories under
+[`.claude/skills/`](https://github.com/linkml/linkml-checklist-validator/tree/main/.claude/skills)
+into the project's own `.claude/skills/`.
+
 ## 1. Rubric schemas: `rubrics/`
 
 Put each rubric schema (one per kind of artifact) under `rubrics/`, e.g.
@@ -73,6 +80,9 @@ checklist artifact session:
 ## 4. CI: the checklist workflow
 
 Copy this to `.github/workflows/lcv-checklists.yml` and edit the `env` block.
+The same file is
+[`templates/github/lcv-checklists.yml`](https://github.com/linkml/linkml-checklist-validator/blob/main/templates/github/lcv-checklists.yml)
+in the LCV repository.
 It runs on `pull_request` and on `merge_group`, so it works with a merge
 queue. It works out which artifacts the PR adds or changes by running
 `git diff` against the base sha, and finds each one's checklists added in the

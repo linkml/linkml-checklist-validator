@@ -1,0 +1,22 @@
+# The rubric for summary.yaml, as the agent filled it in.
+status: completed
+subject: summary.yaml
+filled_by: claude-session-abc123
+timestamp: '2026-12-06T14:00:00Z'
+references_checked:
+  reason: The summary lists two references; the one its claims cite was read.
+  examined:
+    - doi:10.5555/example-1
+  not_examined:
+    - item: doi:10.5555/example-2
+      reason: Listed as background; no claim cites it.
+claims:
+  C1:
+    claim_supported:
+      verdict: pass
+      reason: The abstract of doi:10.5555/example-1 describes a reversible resting state with raised arousal threshold.
+  C2:
+    claim_supported:
+      verdict: fail
+      reason: The cited paper reports rebound only after mechanical deprivation, not any deprivation.
+      remediation: Reword C2 to "Flies mechanically deprived of rest later rest more."
