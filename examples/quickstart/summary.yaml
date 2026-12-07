@@ -1,0 +1,12 @@
+# The artifact: a short literature summary an agent wrote.
+title: Sleep in fruit flies
+claims:
+  - id: C1
+    text: Flies show a sleep-like resting state.
+    reference: doi:10.5555/example-1
+  - id: C2
+    text: Flies deprived of rest later rest more.
+    reference: doi:10.5555/example-1
+references:
+  - id: doi:10.5555/example-1
+  - id: doi:10.5555/example-2

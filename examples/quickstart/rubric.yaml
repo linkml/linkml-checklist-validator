@@ -1,0 +1,96 @@
+id: https://example.org/summary-rubric
+name: summary_rubric
+description: A rubric an agent fills in before submitting a literature summary.
+prefixes:
+  linkml: https://w3id.org/linkml/
+  lcv: https://w3id.org/ai4curation/lcv/
+default_prefix: summary_rubric
+default_range: string
+imports:
+  - linkml:types
+
+classes:
+  SummaryRubric:
+    tree_root: true
+    implements:
+      - lcv:Rubric
+    attributes:
+      status:
+        range: RubricStatus
+        required: true
+      subject:
+        required: true
+      filled_by: {}
+      timestamp:
+        range: datetime
+      references_checked:
+        range: Coverage
+        inlined: true
+        required: true
+        annotations:
+          lcv:question: Every reference was read, or its omission explained.
+          lcv:coverage_over: references[].id
+      claims:
+        range: ClaimReview
+        multivalued: true
+        inlined: true
+        inlined_as_list: false
+        annotations:
+          lcv:parametrize_over: claims[]
+          lcv:parametrize_key: "{id}"
+
+  ClaimReview:
+    attributes:
+      key:
+        identifier: true
+      claim_supported:
+        range: Check
+        inlined: true
+        required: true
+        annotations:
+          lcv:question: The cited reference supports the claim as worded.
+          lcv:severity: critical
+
+  Check:
+    implements:
+      - lcv:BooleanCheck
+    attributes:
+      verdict:
+        range: Verdict
+        required: true
+      reason:
+        required: true
+      remediation: {}
+
+  Coverage:
+    implements:
+      - lcv:CoverageCheck
+    attributes:
+      reason:
+        required: true
+      examined:
+        multivalued: true
+      not_examined:
+        range: NotExamined
+        multivalued: true
+        inlined_as_list: true
+
+  NotExamined:
+    implements:
+      - lcv:NotExamined
+    attributes:
+      item:
+        required: true
+      reason:
+        required: true
+
+enums:
+  Verdict:
+    permissible_values:
+      pass: {}
+      fail: {}
+      not_applicable: {}
+  RubricStatus:
+    permissible_values:
+      in_progress: {}
+      completed: {}

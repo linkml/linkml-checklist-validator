@@ -1,17 +1,25 @@
 # linkml-checklist-validator (LCV)
 
-Part of the LinkML validator family, alongside
+[![PyPI](https://img.shields.io/pypi/v/linkml-checklist-validator.svg)](https://pypi.org/project/linkml-checklist-validator/)
+[![Python versions](https://img.shields.io/pypi/pyversions/linkml-checklist-validator.svg)](https://pypi.org/project/linkml-checklist-validator/)
+[![CI](https://github.com/linkml/linkml-checklist-validator/actions/workflows/main.yaml/badge.svg)](https://github.com/linkml/linkml-checklist-validator/actions/workflows/main.yaml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://github.com/linkml/linkml-checklist-validator/blob/main/LICENSE)
+
+Review rubrics that AI agents (or people) fill in before submitting work, and a
+validator, `lcv`, that checks them. Every answer carries a reason and, where it
+matters, a checkable receipt: a verbatim quote, a file and line, a command and
+its output, or an id with its label. A checklist that skips an item, leaves a
+placeholder, or says "pass" without a reason fails, so it can gate a pull request.
+
+LCV is part of the LinkML validator family, alongside
 [linkml-term-validator](https://github.com/linkml/linkml-term-validator) and
 [linkml-reference-validator](https://github.com/linkml/linkml-reference-validator).
-It checks review rubrics that agents fill in before submitting work. Every answer carries
-a reason and, where it matters, a checkable receipt: a verbatim quote, a file
-and line, a command and its output, or an id with its label.
 
-Each project writes its own rubric as a LinkML schema. LCV provides:
+Each project writes its own rubric as a [LinkML](https://linkml.io) schema. LCV provides:
 
-- a metamodel, [`lcv.yaml`](src/linkml_checklist_validator/schema/lcv.yaml), of shapes
-  that rubric classes `implements:`: Rubric, BooleanCheck, EvidencedCheck,
-  ChoiceCheck and CoverageCheck, plus Evidence;
+- a metamodel, [`lcv.yaml`](https://github.com/linkml/linkml-checklist-validator/blob/main/src/linkml_checklist_validator/schema/lcv.yaml),
+  of shapes that rubric classes `implements:`: Rubric, BooleanCheck,
+  EvidencedCheck, ChoiceCheck and CoverageCheck, plus Evidence;
 - `lcv skeleton` (alias `lcv stubs`), which writes a stub rubric for one unit of
   work, with one entry per parametrized item. Every answer in the stub is a
   deliberately invalid placeholder (`FILL_IN`, `INSTRUCTIONS: ...`), so an
@@ -23,21 +31,120 @@ Each project writes its own rubric as a LinkML schema. LCV provides:
 - `lcv validate-schema`, which runs only that last step, so a rubric author
   can check a rubric schema before any filled rubric exists;
 - `ChecklistCoveragePlugin`, the coverage check as a `linkml validate` plugin;
-- skills for agents: [write-rubric](.claude/skills/write-rubric/SKILL.md),
-  [fill-rubric](.claude/skills/fill-rubric/SKILL.md) and
-  [setup-github-repo](.claude/skills/setup-github-repo/SKILL.md) (adopting LCV in a
-  repo, with a [ready-to-copy CI workflow](templates/github/lcv-checklists.yml)).
+- [skills for agents](#skills-for-agents) that write rubrics, fill them in, and
+  set LCV up in a repository.
 
 ## Install
 
 ```bash
-uvx --from linkml-checklist-validator lcv --help   # run without installing
-pip install linkml-checklist-validator             # or: uv add linkml-checklist-validator
+pip install linkml-checklist-validator           # or: uv add linkml-checklist-validator
+uvx --from linkml-checklist-validator lcv --help # or run it without installing
 ```
 
-## Worked example: gene reviews
+LCV needs Python 3.10 or later.
 
-[`examples/ai-gene-review/`](examples/ai-gene-review/) contains a rubric for
+## Five-minute example
+
+The files are in
+[`examples/quickstart/`](https://github.com/linkml/linkml-checklist-validator/tree/main/examples/quickstart).
+The artifact is a short literature summary an agent wrote
+([`summary.yaml`](https://github.com/linkml/linkml-checklist-validator/blob/main/examples/quickstart/summary.yaml);
+its DOIs are placeholders):
+
+```yaml
+title: Sleep in fruit flies
+claims:
+  - id: C1
+    text: Flies show a sleep-like resting state.
+    reference: doi:10.5555/example-1
+  - id: C2
+    text: Flies deprived of rest later rest more.
+    reference: doi:10.5555/example-1
+references:
+  - id: doi:10.5555/example-1
+  - id: doi:10.5555/example-2
+```
+
+**1. Write a rubric.** It is an ordinary LinkML schema whose classes implement
+LCV shapes. The two items that matter in
+[`rubric.yaml`](https://github.com/linkml/linkml-checklist-validator/blob/main/examples/quickstart/rubric.yaml):
+every reference must be accounted for, and every claim gets its own check.
+
+```yaml
+      references_checked:
+        range: Coverage           # implements lcv:CoverageCheck
+        annotations:
+          lcv:question: Every reference was read, or its omission explained.
+          lcv:coverage_over: references[].id
+      claims:
+        range: ClaimReview        # one entry per claim, keyed by its id
+        annotations:
+          lcv:parametrize_over: claims[]
+          lcv:parametrize_key: "{id}"
+```
+
+**2. Generate the skeleton** the agent fills in:
+
+```console
+$ lcv skeleton rubric.yaml summary.yaml -o checklist.yaml
+$ cat checklist.yaml
+status: in_progress
+subject: summary.yaml
+filled_by: FILL_IN
+timestamp: '2026-12-06T14:00:00Z'
+# Every reference was read, or its omission explained.
+# INSTRUCTIONS: FILL IN AN OBJECT LIKE {reason: "<why>", examined: [<id>], not_examined: [{item: <id>, reason: "<why not>"}]}
+references_checked:
+  reason: 'INSTRUCTIONS: say why this holds for this artifact, naming what you checked'
+  examined: FILL_IN
+  not_examined: FILL_IN
+claims:
+  C1:
+    # The cited reference supports the claim as worded. [critical]
+    # INSTRUCTIONS: FILL IN AN OBJECT LIKE {verdict: pass, reason: "<why>"} (verdict: pass, fail or not_applicable; a fail also needs remediation)
+    claim_supported:
+      verdict: FILL_IN
+      reason: 'INSTRUCTIONS: say why this holds for this artifact, naming what you checked'
+  C2:
+    ...
+```
+
+**3. Check it.** An untouched skeleton fails and lists what is left to do:
+
+```console
+$ lcv check rubric.yaml checklist.yaml summary.yaml
+missing: doi:10.5555/example-1 [references_checked]
+missing: doi:10.5555/example-2 [references_checked]
+unfilled: filled_by
+unfilled: references_checked (reason, examined, not_examined)
+unfilled: claims[C1].claim_supported (verdict, reason)
+unfilled: claims[C2].claim_supported (verdict, reason)
+FAIL (coverage: 2, unfilled: 4, validation: skipped, conformance: 0)
+```
+
+The filled version,
+[`filled.yaml`](https://github.com/linkml/linkml-checklist-validator/blob/main/examples/quickstart/filled.yaml),
+accounts for both references and flags one claim, with a remediation:
+
+```yaml
+  C2:
+    claim_supported:
+      verdict: fail
+      reason: The cited paper reports rebound only after mechanical deprivation, not any deprivation.
+      remediation: Reword C2 to "Flies mechanically deprived of rest later rest more."
+```
+
+```console
+$ lcv check rubric.yaml filled.yaml summary.yaml
+OK (coverage: 0, unfilled: 0, validation: 0, conformance: 0)
+```
+
+A `fail` verdict is an honest answer, so the checklist passes; leaving out the
+remediation, the reason, or either reference would not.
+
+## A real example: gene reviews
+
+[`examples/ai-gene-review/`](https://github.com/linkml/linkml-checklist-validator/tree/main/examples/ai-gene-review/) contains a rubric for
 [ai-gene-review](https://github.com/monarch-initiative/ai-gene-review) files and
 a trimmed AKAIN1 review. Its items come from recurring review failures:
 
@@ -113,7 +220,7 @@ unfilled: annotation_reviews[GO:0051018|IDA|PMID:25653177||enables|||].action_ma
 FAIL (coverage: 4, unfilled: 15, validation: skipped, conformance: 0)
 ```
 
-The agent fills in the rubric (see [`AKAIN1-rubric-pass.yaml`](examples/ai-gene-review/AKAIN1-rubric-pass.yaml)):
+The agent fills in the rubric (see [`AKAIN1-rubric-pass.yaml`](https://github.com/linkml/linkml-checklist-validator/blob/main/examples/ai-gene-review/AKAIN1-rubric-pass.yaml)):
 
 ```yaml
     action_has_supporting_text:
@@ -152,10 +259,10 @@ $ lcv check gene_review_rubric.yaml AKAIN1-rubric-fail.yaml AKAIN1-ai-review.yam
 ...
 ```
 
-[`templates/github/lcv-checklists.yml`](templates/github/lcv-checklists.yml) is
+[`templates/github/lcv-checklists.yml`](https://github.com/linkml/linkml-checklist-validator/blob/main/templates/github/lcv-checklists.yml) is
 a ready-to-copy workflow. On `pull_request` and `merge_group` it finds the
 artifacts a PR changes and requires a checklist for each. It starts
-warn-only. The [setup-github-repo](.claude/skills/setup-github-repo/SKILL.md)
+warn-only. The [setup-github-repo](https://github.com/linkml/linkml-checklist-validator/blob/main/.claude/skills/setup-github-repo/SKILL.md)
 skill walks through adopting it, from the file layout to making the check
 required.
 
@@ -163,7 +270,7 @@ required.
 
 Like the term and reference validators, the coverage check also runs inside
 plain `linkml validate`
-(see [`linkml-validate-config.yaml`](examples/ai-gene-review/linkml-validate-config.yaml)):
+(see [`linkml-validate-config.yaml`](https://github.com/linkml/linkml-checklist-validator/blob/main/examples/ai-gene-review/linkml-validate-config.yaml)):
 
 ```yaml
 schema: examples/ai-gene-review/gene_review_rubric.yaml
@@ -182,19 +289,44 @@ linkml validate --config examples/ai-gene-review/linkml-validate-config.yaml \
 
 `lcv check` adds the conformance stage on top of this.
 
-## Docs
+## Documentation
 
-- [Design](docs/design.md): the shapes, why there is one schema per rubric, and
-  decisions made along the way (such as `pass|fail|not_applicable` rather than
-  yes/no).
-- [Prior art](docs/prior-art.md): how LCV maps onto FHIR
-  Questionnaire/QuestionnaireResponse, reporting guidelines (CONSORT, ARRIVE,
-  PRISMA), receipts, and how LCV relates to linkml-data-qc.
+- [Design](https://github.com/linkml/linkml-checklist-validator/blob/main/docs/design.md):
+  the shapes, why there is one schema per rubric, and decisions made along the
+  way (such as `pass|fail|not_applicable` rather than yes/no).
+- [Prior art](https://github.com/linkml/linkml-checklist-validator/blob/main/docs/prior-art.md):
+  how LCV maps onto FHIR Questionnaire/QuestionnaireResponse, reporting
+  guidelines (CONSORT, ARRIVE, PRISMA), receipts, and how LCV relates to
+  linkml-data-qc.
+- [Metamodel](https://github.com/linkml/linkml-checklist-validator/blob/main/src/linkml_checklist_validator/schema/lcv.yaml):
+  the shapes a rubric implements.
+
+## Skills for agents
+
+Copy these into a project's `.claude/skills/` so its agents use LCV well:
+
+- [write-rubric](https://github.com/linkml/linkml-checklist-validator/blob/main/.claude/skills/write-rubric/SKILL.md):
+  author a project's rubric as a LinkML schema.
+- [fill-rubric](https://github.com/linkml/linkml-checklist-validator/blob/main/.claude/skills/fill-rubric/SKILL.md):
+  fill in a rubric honestly, with real reasons and verbatim evidence, then run `lcv check`.
+- [setup-github-repo](https://github.com/linkml/linkml-checklist-validator/blob/main/.claude/skills/setup-github-repo/SKILL.md):
+  adopt LCV in a repository, including a
+  [ready-to-copy CI workflow](https://github.com/linkml/linkml-checklist-validator/blob/main/templates/github/lcv-checklists.yml).
 
 ## Development
 
 ```bash
+just install    # uv sync
 just test       # lint + pytest (including doctests)
 just doctest
 just lint
+just build      # uv build + twine check
 ```
+
+Releases are made by publishing a GitHub release with a `vX.Y.Z` tag; the
+version comes from the tag, and the
+[publish workflow](https://github.com/linkml/linkml-checklist-validator/blob/main/.github/workflows/pypi-publish.yaml)
+uploads to PyPI with trusted publishing.
+
+Issues and pull requests are welcome at
+<https://github.com/linkml/linkml-checklist-validator>.
