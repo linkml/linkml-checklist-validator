@@ -30,6 +30,10 @@ than a `pass` you cannot back up.
    review simply accepts) get no entry. Do not add entries for them.
 2. Fill each item. Do this **after** the artifact is final. If you edit the
    artifact, regenerate or recheck, because parametrized keys follow the artifact.
+   An `about:` field, where the rubric has one, records what the item is judged
+   against. Leave it as the skeleton wrote it. If `lcv check` reports it `stale:`,
+   the artifact changed after you judged the item: judge it again against the new
+   value, then copy that value into `about`.
 3. Set `status: completed`, fill in the filled_by slot and timestamp, and run:
 
    ```bash

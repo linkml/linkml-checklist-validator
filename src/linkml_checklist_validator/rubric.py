@@ -45,6 +45,7 @@ ANNOTATION_TAGS = {
     "parametrize_over",
     "parametrize_key",
     "coverage_over",
+    "about",
 }
 
 #: Annotation tags LCV understands on the rubric class.

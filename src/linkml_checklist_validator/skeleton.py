@@ -28,10 +28,11 @@ from datetime import datetime, timezone
 from io import StringIO
 from typing import Any
 
+from linkml_runtime.linkml_model import SlotDefinition
 from ruamel.yaml import YAML
 from ruamel.yaml.comments import CommentedMap
 
-from linkml_checklist_validator.paths import keyed_items
+from linkml_checklist_validator.paths import keyed_items, render_key
 from linkml_checklist_validator.rubric import RubricSchema, annotations
 
 #: The placeholder for values the agent must supply. It is deliberately invalid
@@ -82,15 +83,19 @@ def _build(rs: RubricSchema, cls: str, context: Any, subject: str, depth: int) -
             ann = annotations(slot)
             entries = CommentedMap()
             for k in keyed_items(context, ann["parametrize_over"], ann["parametrize_key"]):
-                entries[k.key] = _build(rs, slot.range, k.item, subject, depth + 2)
+                entries[k.key] = _with_about(
+                    rs, slot, _build(rs, slot.range, k.item, subject, depth + 2), k.item
+                )
             out[name] = entries
         elif kind == "check":
-            out[name] = _stub_check(rs, slot.range)
+            out[name] = _with_about(rs, slot, _stub_check(rs, slot.range), context)
             shown = example(rs, slot.range)
             extra = hint(rs, slot.range)
             _comment(out, name, annotations(slot), shown + (f" ({extra})" if extra else ""), depth)
         elif kind == "group":
-            out[name] = _build(rs, slot.range, context, subject, depth + 1)
+            out[name] = _with_about(
+                rs, slot, _build(rs, slot.range, context, subject, depth + 1), context
+            )
         else:
             role = rs.role(slot)
             if role == "status":
@@ -102,6 +107,28 @@ def _build(rs: RubricSchema, cls: str, context: Any, subject: str, depth: int) -
             elif role in FILL_ROLES or slot.required:
                 out[name] = FILL_IN
     return out
+
+
+def about(rs: RubricSchema, slot: SlotDefinition, context: Any) -> tuple[str, str] | None:
+    """The ``about`` field a slot's ``lcv:about`` template gives for ``context``.
+
+    Returns the name of the slot playing ``lcv:about`` in the slot's range and
+    the rendered value, or None if the slot has no ``lcv:about``. The template
+    is a key template, so ``{field?}`` may be empty and lists render sorted
+    and comma-joined.
+    """
+    ann = annotations(slot)
+    if "about" not in ann:
+        return None
+    return str(rs.roles(slot.range)["about"]), render_key(ann["about"], context)
+
+
+def _with_about(rs: RubricSchema, slot: SlotDefinition, built: CommentedMap, context: Any):
+    """Put the rendered ``about`` field first in a stubbed entry, check or group."""
+    found = about(rs, slot, context)
+    if found is not None:
+        built.insert(0, *found)
+    return built
 
 
 def _stub_check(rs: RubricSchema, cls: str) -> CommentedMap:

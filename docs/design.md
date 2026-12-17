@@ -182,11 +182,24 @@ A full example is `tests/data/multi_file_rubric.yaml`.
   with P56965 and Q9CWS0. Others differ in qualifier, isoform, negation or
   extensions, which is why the pilot's key lists all of these.
 
+- **`lcv:about` pins what an item was judged against.** A key ties a
+  parametrized entry to its item, so editing the item invalidates the entry.
+  Single-valued items (a label, a definition) have no key, and a keyed entry can
+  depend on more than its identity (an id's label, a mapping's predicate).
+  Making those keys would put prose into keys, so instead a check, group or
+  parametrized slot can carry `lcv:about`, a key template rendered from the
+  artifact. `lcv skeleton` writes the value as the first field (`about:`) of
+  the item; `lcv check` reports `stale:` when the artifact no longer renders
+  the same value. The value is a string, rendered like a key: `{field?}` may be
+  empty, and lists are sorted and comma-joined, so reordering is not a change.
+  The range class needs a slot playing `lcv:about`, which conformance checks.
+
 ## The `lcv check` pipeline
 
 1. **Coverage.** Keys computed from the artifact are compared with the keys in
    the filled rubric (`missing:`, `unexpected:`, `duplicate:`). CoverageCheck
-   lists are compared with `lcv:coverage_over` values.
+   lists are compared with `lcv:coverage_over` values, and `about` fields with
+   their `lcv:about` templates (`stale:`).
 2. **Unfilled.** Stub placeholders that are still present (`unfilled:`).
 3. **Validation**, skipped while anything is unfilled. This is `linkml validate` against the project schema (the
    Python API with the same JSON Schema plugin the CLI uses).

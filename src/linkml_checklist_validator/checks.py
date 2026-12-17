@@ -1,7 +1,8 @@
 """The stages of ``lcv check``. Each returns a list of :class:`Problem` lines.
 
 1. :func:`coverage_errors`: the filled rubric has exactly one entry per
-   parametrized key, and coverage checks account for every value they cover.
+   parametrized key, coverage checks account for every value they cover, and
+   every ``about`` still matches the artifact (``stale:``).
 2. :func:`unfilled_errors`: no skeleton placeholder (``FILL_IN``,
    ``INSTRUCTIONS: ...``) is left.
 3. :func:`validation_errors`: ``linkml validate`` against the project schema
@@ -35,7 +36,7 @@ from linkml_checklist_validator.rubric import (
     RubricSchema,
     annotations,
 )
-from linkml_checklist_validator.skeleton import is_placeholder
+from linkml_checklist_validator.skeleton import about, is_placeholder
 
 
 class Problem(str):
@@ -115,8 +116,10 @@ def _coverage(
             ]
             for key, entry in filled.items():
                 if key in items:
+                    entry_keys = (*here, str(key))
+                    errors += _stale(rs, slot, entry, items[key], f"{where}[{key}]", entry_keys)
                     errors += _coverage(
-                        rs, slot.range, entry, items[key], f"{where}[{key}].", (*here, str(key))
+                        rs, slot.range, entry, items[key], f"{where}[{key}].", entry_keys
                     )
         elif kind == "check" and "coverage_over" in ann:
             covered = _covered(rs, slot.range, value)
@@ -127,7 +130,48 @@ def _coverage(
             ]
         elif kind == "group":
             errors += _coverage(rs, slot.range, value, context, f"{where}.", here)
+        if kind in ("check", "group"):
+            errors += _stale(rs, slot, value, context, where, here)
     return errors
+
+
+def _stale(
+    rs: RubricSchema, slot: Any, data: Any, context: Any, where: str, keys: tuple[str, ...]
+) -> list[Problem]:
+    """A ``stale:`` line if an item's ``about`` no longer matches the artifact.
+
+    The ``about`` field records what the item was judged against, rendered from
+    the artifact by the slot's ``lcv:about`` template. If the artifact has
+    changed since, the verdict is about something else and must be redone.
+    An item that is absent altogether is left to validation.
+    """
+    found = about(rs, slot, context)
+    if found is None or not isinstance(data, dict):
+        return []
+    name, expected = found
+    actual = data.get(name)
+    if actual == expected:
+        return []
+    return [
+        Problem(
+            f"stale: {where}.{name} is {_clip(actual)!r} but the artifact now gives"
+            f" {_clip(expected)!r}; re-examine the item, then copy the new {name}",
+            keys,
+        )
+    ]
+
+
+def _clip(value: Any, width: int = 60) -> Any:
+    """Shorten long strings for messages.
+
+    >>> _clip("x" * 70)
+    'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…'
+    >>> _clip(None) is None
+    True
+    """
+    if isinstance(value, str) and len(value) > width:
+        return value[: width - 1] + "…"
+    return value
 
 
 def unfilled_errors(rs: RubricSchema, filled: Any) -> list[Problem]:
@@ -370,6 +414,12 @@ def _slot_errors(rs: RubricSchema, cls: str, slot_name: str) -> list[str]:
             for p in template_problems(ann["parametrize_key"])
         ]
     kind = rs.kind(cls, slot_name)
+    if "about" in ann:
+        errors += [f"lcv:about on {where}: {p}" for p in template_problems(ann["about"])]
+        if kind == "field":
+            errors.append(f"lcv:about on {where} belongs on a check, group or parametrized slot")
+        elif "about" not in rs.roles(slot.range):
+            errors.append(f"lcv:about on {where} needs a slot for lcv:about in {slot.range}")
     if kind == "check" and "question" not in ann:
         errors.append(f"no lcv:question on check slot {where}")
     if "coverage_over" in ann and "CoverageCheck" not in rs.shapes(slot.range):
