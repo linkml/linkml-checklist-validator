@@ -3,6 +3,7 @@
 [![PyPI](https://img.shields.io/pypi/v/linkml-checklist-validator.svg)](https://pypi.org/project/linkml-checklist-validator/)
 [![Python versions](https://img.shields.io/pypi/pyversions/linkml-checklist-validator.svg)](https://pypi.org/project/linkml-checklist-validator/)
 [![CI](https://github.com/linkml/linkml-checklist-validator/actions/workflows/main.yaml/badge.svg)](https://github.com/linkml/linkml-checklist-validator/actions/workflows/main.yaml)
+[![Docs](https://img.shields.io/badge/docs-linkml.github.io-blue)](https://linkml.github.io/linkml-checklist-validator/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://github.com/linkml/linkml-checklist-validator/blob/main/LICENSE)
 
 Review rubrics that AI agents (or people) fill in before submitting work, and a
@@ -291,6 +292,11 @@ linkml validate --config examples/ai-gene-review/linkml-validate-config.yaml \
 
 ## Documentation
 
+The documentation site is at
+<https://linkml.github.io/linkml-checklist-validator/>, with a quickstart,
+the gene review example, a CLI reference and the metamodel reference.
+Its sources are in [`docs/`](https://github.com/linkml/linkml-checklist-validator/tree/main/docs); build it locally with `just docs-serve`.
+
 - [Design](https://github.com/linkml/linkml-checklist-validator/blob/main/docs/design.md):
   the shapes, why there is one schema per rubric, and decisions made along the
   way (such as `pass|fail|not_applicable` rather than yes/no).
@@ -321,6 +327,7 @@ just test       # lint + pytest (including doctests)
 just doctest
 just lint
 just build      # uv build + twine check
+just docs-build # generate reference pages and build the docs site (strict)
 ```
 
 Releases are made by publishing a GitHub release with a `vX.Y.Z` tag; the
