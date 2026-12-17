@@ -35,7 +35,7 @@ classifiers = [
 [project.urls]
 Homepage = "https://github.com/linkml/linkml-checklist-validator"
 Repository = "https://github.com/linkml/linkml-checklist-validator"
-Documentation = "https://github.com/linkml/linkml-checklist-validator#readme"
+Documentation = "https://linkml.github.io/linkml-checklist-validator/"
 Issues = "https://github.com/linkml/linkml-checklist-validator/issues"
 Changelog = "https://github.com/linkml/linkml-checklist-validator/releases"
 
@@ -47,6 +47,10 @@ linkml-checklist-validator = "linkml_checklist_validator.cli:app"
 dev = [
     "pytest>=8.0",
     "ruff>=0.6",
+]
+docs = [
+    "mkdocs-material>=9.7.7",
+    "mkdocs-mermaid2-plugin>=1.2.3",
 ]
 
 [build-system]

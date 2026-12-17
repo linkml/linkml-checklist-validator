@@ -1,0 +1,44 @@
+---
+name: Deploy docs
+on:  # yamllint disable-line rule:truthy
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  build-docs:
+    runs-on: ubuntu-latest
+
+    # mkdocs gh-deploy pushes the built site to the gh-pages branch
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0  # otherwise, you will fail to push refs to dest repo
+
+      - name: Configure git for the bot
+        run: |
+          git config user.name github-actions[bot]
+          git config user.email github-actions[bot]@users.noreply.github.com
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v7
+        with:
+          python-version: "3.13"
+          enable-cache: true
+          cache-dependency-glob: "uv.lock"
+
+      - uses: extractions/setup-just@v3
+
+      - name: Install dependencies
+        run: uv sync --locked --group docs
+
+      - name: Build and deploy to gh-pages
+        run: |
+          just gen-doc
+          uv run --group docs mkdocs gh-deploy --strict --force

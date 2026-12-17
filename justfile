@@ -32,6 +32,22 @@ build:
     uv build
     uvx twine check --strict dist/*
 
+# Generate the reference pages: the metamodel from lcv.yaml, and the CLI from the Typer app
+gen-doc:
+    rm -rf docs/metamodel
+    uv run gen-doc src/linkml_checklist_validator/schema/lcv.yaml -d docs/metamodel --subfolder-type-separation --hierarchical-class-view
+    # typer escapes quotes as HTML entities, which code spans would show literally
+    uv run typer linkml_checklist_validator.cli utils docs --name lcv --title "CLI reference" \
+        | uv run python -c "import html, sys; sys.stdout.write(html.unescape(sys.stdin.read()))" > docs/cli.md
+
+# Build the documentation site into site/, failing on broken links or nav
+docs-build: gen-doc
+    uv run --group docs mkdocs build --strict
+
+# Serve the documentation locally with live reload
+docs-serve: gen-doc
+    uv run --group docs mkdocs serve
+
 # Format Python code
 format:
     uv run ruff format src tests
