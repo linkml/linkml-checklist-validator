@@ -250,6 +250,12 @@ slots:
     description: Identifier of an entity (e.g. an ontology term).
   entity_label:
     description: The entity's label, as given by its source.
+  about:
+    description: >-
+      What a check, group or parametrized entry was judged against: its slot's
+      lcv:about template rendered from the artifact. lcv skeleton writes it, the
+      agent leaves it as written, and lcv check reports it stale when the artifact
+      no longer renders the same value.
 
 enums:
   Verdict:

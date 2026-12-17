@@ -109,6 +109,33 @@ Build it from identity fields, never from review prose or position:
   If the rows are identical, the artifact has a repeated row; fix the artifact.
   Never add a row number: it changes whenever a row is inserted.
 
+### Pinning what an item is about
+
+A key ties an entry to the item it judged: change the item and its key changes,
+so the old entry shows up as `unexpected:`. A single-valued thing (a label, a
+definition) has no key, and a keyed entry may be judged on more than its
+identity (an id's label, a mapping's predicate). Pin those with `lcv:about`,
+a key template rendered from the artifact:
+
+```yaml
+definition:
+  range: DefinitionReview      # needs a slot named about (or implements: [lcv:about])
+  annotations:
+    lcv:about: "{definition.text?}"
+parents:
+  range: ParentReview
+  annotations:
+    lcv:parametrize_over: is_a[]
+    lcv:parametrize_key: "{id}"
+    lcv:about: "{label}"
+```
+
+`lcv skeleton` writes `about:` first in the group, check or entry, so the
+checklist reads on its own. `lcv check` reports `stale:` when the artifact no
+longer renders the same value: the verdict was about something else, and the
+item must be judged again. Keep keys to identity fields and put whatever else a
+judgment depends on (prose, labels, predicates) in `lcv:about`.
+
 ### Scope and filters
 
 A filled rubric covers **one unit of work**: the artifact a PR changes, not the

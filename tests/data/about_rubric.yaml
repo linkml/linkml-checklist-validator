@@ -1,0 +1,88 @@
+id: https://example.org/about-rubric
+name: about_rubric
+description: >-
+  A rubric showing lcv:about on a parametrized entry, a group and a check. The
+  artifact is a list of terms, each with a label, a definition and parents.
+prefixes:
+  linkml: https://w3id.org/linkml/
+  lcv: https://w3id.org/ai4curation/lcv/
+default_prefix: about_rubric
+default_range: string
+imports:
+  - linkml:types
+
+classes:
+  TermRubric:
+    tree_root: true
+    implements:
+      - lcv:Rubric
+    attributes:
+      status:
+        range: RubricStatus
+        required: true
+      subject:
+        required: true
+      filled_by: {}
+      timestamp:
+        range: datetime
+      terms:
+        range: TermReview
+        multivalued: true
+        inlined: true
+        inlined_as_list: false
+        annotations:
+          lcv:parametrize_over: terms[]
+          lcv:parametrize_key: "{id}"
+          lcv:about: "{label}"
+
+  TermReview:
+    attributes:
+      id:
+        identifier: true
+      about: {}
+      definition:
+        range: DefinitionReview
+        inlined: true
+        required: true
+        annotations:
+          lcv:about: "{definition.text?}"
+      parents_correct:
+        range: Check
+        inlined: true
+        required: true
+        annotations:
+          lcv:question: Each parent is correct.
+          lcv:about: "{parents[].id}"
+
+  DefinitionReview:
+    attributes:
+      about: {}
+      supported:
+        range: Check
+        inlined: true
+        required: true
+        annotations:
+          lcv:question: The definition is supported by its sources.
+
+  Check:
+    implements:
+      - lcv:BooleanCheck
+    attributes:
+      about: {}
+      verdict:
+        range: Verdict
+        required: true
+      reason:
+        required: true
+      remediation: {}
+
+enums:
+  Verdict:
+    permissible_values:
+      pass: {}
+      fail: {}
+      not_applicable: {}
+  RubricStatus:
+    permissible_values:
+      in_progress: {}
+      completed: {}
