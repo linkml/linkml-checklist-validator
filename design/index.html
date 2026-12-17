@@ -1055,11 +1055,25 @@ A full example is <code>tests/data/multi_file_rubric.yaml</code>.</p>
   WITH/FROM. An example is DDAH1's two <code>GO:0045429|ISS|GO_REF:0000024</code> rows,
   with P56965 and Q9CWS0. Others differ in qualifier, isoform, negation or
   extensions, which is why the pilot's key lists all of these.</p>
+<ul>
+<li><strong><code>lcv:about</code> pins what an item was judged against.</strong> A key ties a
+  parametrized entry to its item, so editing the item invalidates the entry.
+  Single-valued items (a label, a definition) have no key, and a keyed entry can
+  depend on more than its identity (an id's label, a mapping's predicate).
+  Making those keys would put prose into keys, so instead a check, group or
+  parametrized slot can carry <code>lcv:about</code>, a key template rendered from the
+  artifact. <code>lcv skeleton</code> writes the value as the first field (<code>about:</code>) of
+  the item; <code>lcv check</code> reports <code>stale:</code> when the artifact no longer renders
+  the same value. The value is a string, rendered like a key: <code>{field?}</code> may be
+  empty, and lists are sorted and comma-joined, so reordering is not a change.
+  The range class needs a slot playing <code>lcv:about</code>, which conformance checks.</li>
+</ul>
 <h2 id="the-lcv-check-pipeline">The <code>lcv check</code> pipeline<a class="headerlink" href="#the-lcv-check-pipeline" title="Permanent link">&para;</a></h2>
 <ol>
 <li><strong>Coverage.</strong> Keys computed from the artifact are compared with the keys in
    the filled rubric (<code>missing:</code>, <code>unexpected:</code>, <code>duplicate:</code>). CoverageCheck
-   lists are compared with <code>lcv:coverage_over</code> values.</li>
+   lists are compared with <code>lcv:coverage_over</code> values, and <code>about</code> fields with
+   their <code>lcv:about</code> templates (<code>stale:</code>).</li>
 <li><strong>Unfilled.</strong> Stub placeholders that are still present (<code>unfilled:</code>).</li>
 <li><strong>Validation</strong>, skipped while anything is unfilled. This is <code>linkml validate</code> against the project schema (the
    Python API with the same JSON Schema plugin the CLI uses).</li>
