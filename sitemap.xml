@@ -2,254 +2,254 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
     <url>
          <loc>https://linkml.github.io/linkml-checklist-validator/</loc>
-         <lastmod>2026-12-17</lastmod>
+         <lastmod>2026-12-18</lastmod>
     </url>
     <url>
          <loc>https://linkml.github.io/linkml-checklist-validator/cli/</loc>
-         <lastmod>2026-12-17</lastmod>
+         <lastmod>2026-12-18</lastmod>
     </url>
     <url>
          <loc>https://linkml.github.io/linkml-checklist-validator/design/</loc>
-         <lastmod>2026-12-17</lastmod>
+         <lastmod>2026-12-18</lastmod>
     </url>
     <url>
          <loc>https://linkml.github.io/linkml-checklist-validator/gene-review-example/</loc>
-         <lastmod>2026-12-17</lastmod>
+         <lastmod>2026-12-18</lastmod>
     </url>
     <url>
          <loc>https://linkml.github.io/linkml-checklist-validator/github-actions/</loc>
-         <lastmod>2026-12-17</lastmod>
+         <lastmod>2026-12-18</lastmod>
     </url>
     <url>
          <loc>https://linkml.github.io/linkml-checklist-validator/linkml-validate-plugin/</loc>
-         <lastmod>2026-12-17</lastmod>
+         <lastmod>2026-12-18</lastmod>
     </url>
     <url>
          <loc>https://linkml.github.io/linkml-checklist-validator/prior-art/</loc>
-         <lastmod>2026-12-17</lastmod>
+         <lastmod>2026-12-18</lastmod>
     </url>
     <url>
          <loc>https://linkml.github.io/linkml-checklist-validator/quickstart/</loc>
-         <lastmod>2026-12-17</lastmod>
+         <lastmod>2026-12-18</lastmod>
     </url>
     <url>
          <loc>https://linkml.github.io/linkml-checklist-validator/skills/</loc>
-         <lastmod>2026-12-17</lastmod>
+         <lastmod>2026-12-18</lastmod>
     </url>
     <url>
          <loc>https://linkml.github.io/linkml-checklist-validator/metamodel/</loc>
-         <lastmod>2026-12-17</lastmod>
+         <lastmod>2026-12-18</lastmod>
     </url>
     <url>
          <loc>https://linkml.github.io/linkml-checklist-validator/metamodel/classes/BooleanCheck/</loc>
-         <lastmod>2026-12-17</lastmod>
+         <lastmod>2026-12-18</lastmod>
     </url>
     <url>
          <loc>https://linkml.github.io/linkml-checklist-validator/metamodel/classes/Check/</loc>
-         <lastmod>2026-12-17</lastmod>
+         <lastmod>2026-12-18</lastmod>
     </url>
     <url>
          <loc>https://linkml.github.io/linkml-checklist-validator/metamodel/classes/ChoiceCheck/</loc>
-         <lastmod>2026-12-17</lastmod>
+         <lastmod>2026-12-18</lastmod>
     </url>
     <url>
          <loc>https://linkml.github.io/linkml-checklist-validator/metamodel/classes/CoverageCheck/</loc>
-         <lastmod>2026-12-17</lastmod>
+         <lastmod>2026-12-18</lastmod>
     </url>
     <url>
          <loc>https://linkml.github.io/linkml-checklist-validator/metamodel/classes/Evidence/</loc>
-         <lastmod>2026-12-17</lastmod>
+         <lastmod>2026-12-18</lastmod>
     </url>
     <url>
          <loc>https://linkml.github.io/linkml-checklist-validator/metamodel/classes/EvidencedCheck/</loc>
-         <lastmod>2026-12-17</lastmod>
+         <lastmod>2026-12-18</lastmod>
     </url>
     <url>
          <loc>https://linkml.github.io/linkml-checklist-validator/metamodel/classes/NotExamined/</loc>
-         <lastmod>2026-12-17</lastmod>
+         <lastmod>2026-12-18</lastmod>
     </url>
     <url>
          <loc>https://linkml.github.io/linkml-checklist-validator/metamodel/classes/Rubric/</loc>
-         <lastmod>2026-12-17</lastmod>
+         <lastmod>2026-12-18</lastmod>
     </url>
     <url>
          <loc>https://linkml.github.io/linkml-checklist-validator/metamodel/enums/CheckKind/</loc>
-         <lastmod>2026-12-17</lastmod>
+         <lastmod>2026-12-18</lastmod>
     </url>
     <url>
          <loc>https://linkml.github.io/linkml-checklist-validator/metamodel/enums/RubricStatus/</loc>
-         <lastmod>2026-12-17</lastmod>
+         <lastmod>2026-12-18</lastmod>
     </url>
     <url>
          <loc>https://linkml.github.io/linkml-checklist-validator/metamodel/enums/Severity/</loc>
-         <lastmod>2026-12-17</lastmod>
+         <lastmod>2026-12-18</lastmod>
     </url>
     <url>
          <loc>https://linkml.github.io/linkml-checklist-validator/metamodel/enums/Verdict/</loc>
-         <lastmod>2026-12-17</lastmod>
+         <lastmod>2026-12-18</lastmod>
     </url>
     <url>
          <loc>https://linkml.github.io/linkml-checklist-validator/metamodel/schemas/lcv/</loc>
-         <lastmod>2026-12-17</lastmod>
+         <lastmod>2026-12-18</lastmod>
     </url>
     <url>
          <loc>https://linkml.github.io/linkml-checklist-validator/metamodel/slots/about/</loc>
-         <lastmod>2026-12-17</lastmod>
+         <lastmod>2026-12-18</lastmod>
     </url>
     <url>
          <loc>https://linkml.github.io/linkml-checklist-validator/metamodel/slots/answer/</loc>
-         <lastmod>2026-12-17</lastmod>
+         <lastmod>2026-12-18</lastmod>
     </url>
     <url>
          <loc>https://linkml.github.io/linkml-checklist-validator/metamodel/slots/command/</loc>
-         <lastmod>2026-12-17</lastmod>
+         <lastmod>2026-12-18</lastmod>
     </url>
     <url>
          <loc>https://linkml.github.io/linkml-checklist-validator/metamodel/slots/entity_id/</loc>
-         <lastmod>2026-12-17</lastmod>
+         <lastmod>2026-12-18</lastmod>
     </url>
     <url>
          <loc>https://linkml.github.io/linkml-checklist-validator/metamodel/slots/entity_label/</loc>
-         <lastmod>2026-12-17</lastmod>
+         <lastmod>2026-12-18</lastmod>
     </url>
     <url>
          <loc>https://linkml.github.io/linkml-checklist-validator/metamodel/slots/evidence/</loc>
-         <lastmod>2026-12-17</lastmod>
+         <lastmod>2026-12-18</lastmod>
     </url>
     <url>
          <loc>https://linkml.github.io/linkml-checklist-validator/metamodel/slots/examined/</loc>
-         <lastmod>2026-12-17</lastmod>
+         <lastmod>2026-12-18</lastmod>
     </url>
     <url>
          <loc>https://linkml.github.io/linkml-checklist-validator/metamodel/slots/excerpt/</loc>
-         <lastmod>2026-12-17</lastmod>
+         <lastmod>2026-12-18</lastmod>
     </url>
     <url>
          <loc>https://linkml.github.io/linkml-checklist-validator/metamodel/slots/file_path/</loc>
-         <lastmod>2026-12-17</lastmod>
+         <lastmod>2026-12-18</lastmod>
     </url>
     <url>
          <loc>https://linkml.github.io/linkml-checklist-validator/metamodel/slots/filled_by/</loc>
-         <lastmod>2026-12-17</lastmod>
+         <lastmod>2026-12-18</lastmod>
     </url>
     <url>
          <loc>https://linkml.github.io/linkml-checklist-validator/metamodel/slots/item/</loc>
-         <lastmod>2026-12-17</lastmod>
+         <lastmod>2026-12-18</lastmod>
     </url>
     <url>
          <loc>https://linkml.github.io/linkml-checklist-validator/metamodel/slots/line/</loc>
-         <lastmod>2026-12-17</lastmod>
+         <lastmod>2026-12-18</lastmod>
     </url>
     <url>
          <loc>https://linkml.github.io/linkml-checklist-validator/metamodel/slots/not_examined/</loc>
-         <lastmod>2026-12-17</lastmod>
+         <lastmod>2026-12-18</lastmod>
     </url>
     <url>
          <loc>https://linkml.github.io/linkml-checklist-validator/metamodel/slots/output_digest/</loc>
-         <lastmod>2026-12-17</lastmod>
+         <lastmod>2026-12-18</lastmod>
     </url>
     <url>
          <loc>https://linkml.github.io/linkml-checklist-validator/metamodel/slots/reason/</loc>
-         <lastmod>2026-12-17</lastmod>
+         <lastmod>2026-12-18</lastmod>
     </url>
     <url>
          <loc>https://linkml.github.io/linkml-checklist-validator/metamodel/slots/reference_id/</loc>
-         <lastmod>2026-12-17</lastmod>
+         <lastmod>2026-12-18</lastmod>
     </url>
     <url>
          <loc>https://linkml.github.io/linkml-checklist-validator/metamodel/slots/remediation/</loc>
-         <lastmod>2026-12-17</lastmod>
+         <lastmod>2026-12-18</lastmod>
     </url>
     <url>
          <loc>https://linkml.github.io/linkml-checklist-validator/metamodel/slots/status/</loc>
-         <lastmod>2026-12-17</lastmod>
+         <lastmod>2026-12-18</lastmod>
     </url>
     <url>
          <loc>https://linkml.github.io/linkml-checklist-validator/metamodel/slots/subject/</loc>
-         <lastmod>2026-12-17</lastmod>
+         <lastmod>2026-12-18</lastmod>
     </url>
     <url>
          <loc>https://linkml.github.io/linkml-checklist-validator/metamodel/slots/timestamp/</loc>
-         <lastmod>2026-12-17</lastmod>
+         <lastmod>2026-12-18</lastmod>
     </url>
     <url>
          <loc>https://linkml.github.io/linkml-checklist-validator/metamodel/slots/verdict/</loc>
-         <lastmod>2026-12-17</lastmod>
+         <lastmod>2026-12-18</lastmod>
     </url>
     <url>
          <loc>https://linkml.github.io/linkml-checklist-validator/metamodel/types/Boolean/</loc>
-         <lastmod>2026-12-17</lastmod>
+         <lastmod>2026-12-18</lastmod>
     </url>
     <url>
          <loc>https://linkml.github.io/linkml-checklist-validator/metamodel/types/Curie/</loc>
-         <lastmod>2026-12-17</lastmod>
+         <lastmod>2026-12-18</lastmod>
     </url>
     <url>
          <loc>https://linkml.github.io/linkml-checklist-validator/metamodel/types/Date/</loc>
-         <lastmod>2026-12-17</lastmod>
+         <lastmod>2026-12-18</lastmod>
     </url>
     <url>
          <loc>https://linkml.github.io/linkml-checklist-validator/metamodel/types/DateOrDatetime/</loc>
-         <lastmod>2026-12-17</lastmod>
+         <lastmod>2026-12-18</lastmod>
     </url>
     <url>
          <loc>https://linkml.github.io/linkml-checklist-validator/metamodel/types/Datetime/</loc>
-         <lastmod>2026-12-17</lastmod>
+         <lastmod>2026-12-18</lastmod>
     </url>
     <url>
          <loc>https://linkml.github.io/linkml-checklist-validator/metamodel/types/Decimal/</loc>
-         <lastmod>2026-12-17</lastmod>
+         <lastmod>2026-12-18</lastmod>
     </url>
     <url>
          <loc>https://linkml.github.io/linkml-checklist-validator/metamodel/types/Double/</loc>
-         <lastmod>2026-12-17</lastmod>
+         <lastmod>2026-12-18</lastmod>
     </url>
     <url>
          <loc>https://linkml.github.io/linkml-checklist-validator/metamodel/types/Float/</loc>
-         <lastmod>2026-12-17</lastmod>
+         <lastmod>2026-12-18</lastmod>
     </url>
     <url>
          <loc>https://linkml.github.io/linkml-checklist-validator/metamodel/types/Integer/</loc>
-         <lastmod>2026-12-17</lastmod>
+         <lastmod>2026-12-18</lastmod>
     </url>
     <url>
          <loc>https://linkml.github.io/linkml-checklist-validator/metamodel/types/Jsonpath/</loc>
-         <lastmod>2026-12-17</lastmod>
+         <lastmod>2026-12-18</lastmod>
     </url>
     <url>
          <loc>https://linkml.github.io/linkml-checklist-validator/metamodel/types/Jsonpointer/</loc>
-         <lastmod>2026-12-17</lastmod>
+         <lastmod>2026-12-18</lastmod>
     </url>
     <url>
          <loc>https://linkml.github.io/linkml-checklist-validator/metamodel/types/Ncname/</loc>
-         <lastmod>2026-12-17</lastmod>
+         <lastmod>2026-12-18</lastmod>
     </url>
     <url>
          <loc>https://linkml.github.io/linkml-checklist-validator/metamodel/types/Nodeidentifier/</loc>
-         <lastmod>2026-12-17</lastmod>
+         <lastmod>2026-12-18</lastmod>
     </url>
     <url>
          <loc>https://linkml.github.io/linkml-checklist-validator/metamodel/types/Objectidentifier/</loc>
-         <lastmod>2026-12-17</lastmod>
+         <lastmod>2026-12-18</lastmod>
     </url>
     <url>
          <loc>https://linkml.github.io/linkml-checklist-validator/metamodel/types/Sparqlpath/</loc>
-         <lastmod>2026-12-17</lastmod>
+         <lastmod>2026-12-18</lastmod>
     </url>
     <url>
          <loc>https://linkml.github.io/linkml-checklist-validator/metamodel/types/String/</loc>
-         <lastmod>2026-12-17</lastmod>
+         <lastmod>2026-12-18</lastmod>
     </url>
     <url>
          <loc>https://linkml.github.io/linkml-checklist-validator/metamodel/types/Time/</loc>
-         <lastmod>2026-12-17</lastmod>
+         <lastmod>2026-12-18</lastmod>
     </url>
     <url>
          <loc>https://linkml.github.io/linkml-checklist-validator/metamodel/types/Uri/</loc>
-         <lastmod>2026-12-17</lastmod>
+         <lastmod>2026-12-18</lastmod>
     </url>
     <url>
          <loc>https://linkml.github.io/linkml-checklist-validator/metamodel/types/Uriorcurie/</loc>
-         <lastmod>2026-12-17</lastmod>
+         <lastmod>2026-12-18</lastmod>
     </url>
 </urlset>
