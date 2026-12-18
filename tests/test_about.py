@@ -114,7 +114,7 @@ def test_missing_about_is_stale(rs, artifact):
     filled = fill(skeleton(rs, artifact, "a.yaml"))
     del filled["terms"]["T:1"]["definition"]["about"]
     [error] = coverage_errors(rs, filled, artifact)
-    assert error.startswith("stale: terms[T:1].definition.about is None")
+    assert error.startswith("stale: terms[T:1].definition.about is missing; the artifact gives")
     assert error.keys == ("terms", "T:1", "definition")
 
 
@@ -124,6 +124,16 @@ def test_long_values_are_clipped_in_messages(rs, artifact):
     [error] = coverage_errors(rs, filled, artifact)
     assert "…" in error
     assert len(error) < 250
+
+
+def test_late_difference_shows_in_message(rs, artifact):
+    filled = fill(skeleton(rs, artifact, "a.yaml"))
+    text = "A disease " + "of a very long and winding kind " * 3
+    filled["terms"]["T:1"]["definition"]["about"] = text + "caused by a mutation."
+    artifact["terms"][0]["definition"]["text"] = text + "caused by a variation."
+    [error] = coverage_errors(rs, filled, artifact)
+    assert "a mutation" in error
+    assert "a variation" in error
 
 
 def test_rubric_conforms(rs):

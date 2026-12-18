@@ -15,6 +15,7 @@
 []
 """
 
+import os
 from typing import Any
 
 from linkml.validator import validate
@@ -152,26 +153,51 @@ def _stale(
     actual = data.get(name)
     if actual == expected:
         return []
-    return [
-        Problem(
-            f"stale: {where}.{name} is {_clip(actual)!r} but the artifact now gives"
-            f" {_clip(expected)!r}; re-examine the item, then copy the new {name}",
-            keys,
+    if actual is None:
+        message = (
+            f"stale: {where}.{name} is missing; the artifact gives {_clip(expected)!r};"
+            f" judge the item against that, then copy it into {name}"
         )
-    ]
+    else:
+        was, now = _differing(str(actual), expected)
+        message = (
+            f"stale: {where}.{name} is {was!r} but the artifact now gives {now!r};"
+            f" re-examine the item, then copy the new {name}"
+        )
+    return [Problem(message, keys)]
 
 
-def _clip(value: Any, width: int = 60) -> Any:
-    """Shorten long strings for messages.
+def _clip(value: str, width: int = 60) -> str:
+    """Shorten a long string for a message.
 
     >>> _clip("x" * 70)
     'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…'
-    >>> _clip(None) is None
-    True
     """
-    if isinstance(value, str) and len(value) > width:
-        return value[: width - 1] + "…"
-    return value
+    return value[: width - 1] + "…" if len(value) > width else value
+
+
+def _differing(was: str, now: str, width: int = 60, lead: int = 20) -> tuple[str, str]:
+    """Clip two strings to the part where they first differ, for a message.
+
+    Long values that differ late would otherwise clip to the same text. Each
+    side keeps ``lead`` characters before the first difference:
+
+    >>> _differing("Any disorder in which the cause is a variation in GENE.",
+    ...            "Any disorder in which the cause is a mutation in GENE.", width=40)
+    ('…hich the cause is a variation in GENE.', '…hich the cause is a mutation in GENE.')
+
+    Short or early-differing values are left alone:
+
+    >>> _differing("first disease", "second disease")
+    ('first disease', 'second disease')
+    """
+    i = len(os.path.commonprefix([was, now]))
+    start = max(0, i - lead) if max(len(was), len(now)) > width else 0
+
+    def window(text: str) -> str:
+        return ("…" if start else "") + _clip(text[start:], width - (1 if start else 0))
+
+    return window(was), window(now)
 
 
 def unfilled_errors(rs: RubricSchema, filled: Any) -> list[Problem]:
